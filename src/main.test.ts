@@ -1537,6 +1537,24 @@ describe("BeszelAdapter onMessage", () => {
     expect(i.testClients.size).toBe(0);
   }, 10000);
 
+  it("hands the router the Hub address of the settings", async () => {
+    const { adapter } = await setupReady();
+    const i = internalOf(adapter);
+    i.config.url = "http://127.0.0.1:1";
+    for (const url of ["http://127.0.0.1:1", "http://127.0.0.1:2"]) {
+      await i.onMessage({
+        command: "checkConnection",
+        from: "system.adapter.javascript.0",
+        callback: { id: 1, message: "x", time: 0, ack: false },
+        message: { url, username: "u", password: "p" },
+      });
+    }
+    const answers = i.sendTo.mock.calls.map((c: unknown[]) => (c[2] as { error?: string }).error);
+    expect(answers).toHaveLength(2);
+    expect(answers[0]).not.toBe("msgAdminOnly");
+    expect(answers[1]).toBe("msgAdminOnly");
+  }, 10000);
+
   it("logs instead of crashing when the message handler itself throws", async () => {
     // A malformed payload (no `command` accessor at all) reaches the router and
     // blows up there; the boundary try/catch must turn that into one error line.

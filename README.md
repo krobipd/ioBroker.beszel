@@ -320,6 +320,7 @@ beszel.0.
 - New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
+- Changed: a script may run the connection test against the Hub address from the settings; any other address stays reserved for the admin UI
 - Changed: `info.status` keeps the last status while the Hub cannot be reached — `info.online` shows the outage; the value `unknown` is gone
 - Changed: `info.systemsAllUp` is now `info.systemsAllOnline` — its value, recording, rooms, functions and aliases move along; scripts and views need the new ID
 - Changed: if you record with the sql adapter, restart it once after the update

@@ -34,6 +34,8 @@ export interface MessageRouterDeps {
     response: unknown,
     callback: ioBroker.MessageCallbackInfo | undefined,
   ) => void;
+  /** The Hub URL of this instance's settings, as stored — the one address any sender may have tested. */
+  configuredUrl: unknown;
   /**
    * Factory for the throwaway BeszelClient used by `checkConnection`.
    * Injected so the test can swap in a fake instead of a live HTTP client.
@@ -97,19 +99,6 @@ export async function dispatchMessage(obj: ioBroker.Message, deps: MessageRouter
   try {
     switch (obj.command) {
       case "checkConnection": {
-        // SEC-3a: checkConnection issues an outbound request to a caller-supplied
-        // host — restrict it to the config UIs (admin/web) so an arbitrary script
-        // (e.g. system.adapter.javascript.*) cannot use it as an SSRF / port-scan
-        // oracle. Fail-safe by construction: a MISSING `from` is allowed (the
-        // admin button must always work); only a PRESENT, non-UI origin is
-        // rejected, and the reject is logged at warn so an unexpected-but-legit
-        // origin is visible and recoverable — never a silent broken button.
-        const from = typeof obj.from === "string" ? obj.from : "";
-        if (from && !from.startsWith("system.adapter.admin.") && !from.startsWith("system.adapter.web.")) {
-          deps.log.warn(`checkConnection rejected from '${from}' — only the admin/web config UI may run it`);
-          deps.sendTo(obj.from, obj.command, { error: tText("msgAdminOnly") }, obj.callback);
-          return;
-        }
         // v0.5.0 (S3): obj.message is typed `unknown` in @iobroker/types ≥7.1
         // — a script calling `sendTo("beszel", "checkConnection", null)` used
         // to throw on `.url` access. Coerce to a plain object first; missing
@@ -117,6 +106,25 @@ export async function dispatchMessage(obj: ioBroker.Message, deps: MessageRouter
         const msg = coerceObject(obj.message) ?? {};
         const config = msg as Partial<AdapterConfig>;
         const url = normalizeHubUrl(config.url);
+
+        // SEC-3a: checkConnection issues an outbound request to a caller-supplied
+        // host — an address of the caller's choice is for the config UIs (admin/web)
+        // alone, so an arbitrary script (e.g. system.adapter.javascript.*) cannot use it
+        // as an SSRF / port-scan oracle. The Hub this instance polls anyway is no such
+        // address: every sender may have it tested. Fail-safe by construction: a MISSING
+        // `from` is allowed (the admin button must always work), and a reject is logged
+        // at warn so an unexpected-but-legit origin is visible and recoverable — never a
+        // silent broken button.
+        const from = typeof obj.from === "string" ? obj.from : "";
+        const fromUi = !from || from.startsWith("system.adapter.admin.") || from.startsWith("system.adapter.web.");
+        if (!fromUi && (!url || url !== normalizeHubUrl(deps.configuredUrl))) {
+          deps.log.warn(
+            `checkConnection rejected from '${from}' — outside the admin/web config UI only the configured Hub address is tested`,
+          );
+          deps.sendTo(obj.from, obj.command, { error: tText("msgAdminOnly") }, obj.callback);
+          return;
+        }
+
         const username = typeof config.username === "string" ? config.username : "";
         const password = typeof config.password === "string" ? config.password : "";
 

@@ -309,7 +309,7 @@
   "msgConnectedNoSystems": "Accesso eseguito, ma questo account non vede alcun sistema — assegna l'utente ai sistemi nell'Hub (oppure avvia l'Hub con SHARE_ALL_SYSTEMS=true)",
   "msgUrlInvalid": "URL dell'Hub non valido: %s",
   "msgCredentialsRequired": "URL, e-mail e password sono obbligatori",
-  "msgAdminOnly": "Il test di connessione è disponibile solo dall'interfaccia di amministrazione",
+  "msgAdminOnly": "Al di fuori dell'interfaccia di amministrazione il test di connessione verifica solo l'indirizzo dell'hub impostato",
   "msgUnknownCommand": "Comando sconosciuto",
   "removalHeader": "Eliminazione dei punti dati",
   "removalInfo": "L'adattatore elimina i punti dati di cui non ha più bisogno, ad esempio dopo un aggiornamento. Per i punti dati che registri con history, sql o influxdb o che un altro adattatore come telegram utilizza, qui scegli se eliminare anche questi e cosa succede ai loro dati storici.",

@@ -516,6 +516,7 @@ export class BeszelAdapter extends utils.Adapter {
           warn: (m: string) => this.log.warn(m),
         },
         sendTo: this.sendTo.bind(this),
+        configuredUrl: (this.config as unknown as AdapterConfig).url,
         createTestClient: makeTestClientFactory(
           {
             debug: (m: string) => this.log.debug(m),

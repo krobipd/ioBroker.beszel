@@ -34,9 +34,11 @@ interface TestHarness {
  * Build a fresh test-harness with stub log/sendTo/createTestClient.
  *
  * @param checkConnectionResult Canned answer of the connection check, omitted = success
+ * @param configuredUrl The Hub URL in the instance's settings
  */
 function makeHarness(
   checkConnectionResult?: { success: true; systems: number } | { success: false; reason: string; code?: string },
+  configuredUrl = "",
 ): TestHarness {
   const sends: SentMessage[] = [];
   const logs: { level: "debug" | "warn"; msg: string }[] = [];
@@ -52,6 +54,7 @@ function makeHarness(
     sendTo: (from, command, response, callback) => {
       sends.push({ from, command, response, callback });
     },
+    configuredUrl,
     createTestClient: (url, username, password, timeoutMs) => {
       createdClients.push({ url, username, password, timeoutMs });
       return {
@@ -295,6 +298,7 @@ describe("dispatchMessage", () => {
         sendTo: (from, command, response, callback) => {
           sends.push({ from, command, response, callback });
         },
+        configuredUrl: "",
         createTestClient: () => failingClient,
         onTestClientCreated: c => registered.push(c),
         onTestClientDone: c => completed.push(c),
@@ -334,8 +338,33 @@ describe("dispatchMessage", () => {
   });
 
   describe("origin gate (SEC-3a)", () => {
-    it("rejects checkConnection from a non-UI origin (e.g. a script) without making the request", async () => {
-      const h = makeHarness({ success: true, systems: 2 });
+    it("tests the configured Hub for a script, however its address is written", async () => {
+      const h = makeHarness({ success: true, systems: 2 }, "http://hub:8090/ ");
+      await dispatchMessage(
+        buildMessage({
+          from: "system.adapter.javascript.0",
+          message: { url: "http://hub:8090", username: "u", password: "p" },
+        }),
+        h.deps,
+      );
+      expect(h.sends[0].response).to.deep.equal({ result: "msgConnected:2" });
+      expect(h.logs.filter(l => l.level === "warn")).to.deep.equal([]);
+    });
+
+    it("rejects a script while no Hub is configured, with and without an address", async () => {
+      for (const url of ["http://h", "", undefined]) {
+        const h = makeHarness({ success: true, systems: 2 });
+        await dispatchMessage(
+          buildMessage({ from: "system.adapter.javascript.0", message: { url, username: "u", password: "p" } }),
+          h.deps,
+        );
+        expect(h.createdClients).to.have.lengthOf(0);
+        expect(h.sends.map(s => s.response)).to.deep.equal([{ error: "msgAdminOnly" }]);
+      }
+    });
+
+    it("rejects any other address from a non-UI origin (e.g. a script) without making the request", async () => {
+      const h = makeHarness({ success: true, systems: 2 }, "http://hub:8090");
       await dispatchMessage(
         buildMessage({
           from: "system.adapter.javascript.0",
@@ -346,7 +375,7 @@ describe("dispatchMessage", () => {
       // SSRF guard: no outbound test-client is ever created for a script origin.
       expect(h.createdClients).to.have.lengthOf(0);
       expect(h.sends).to.have.lengthOf(1);
-      expect(h.sends[0].response).to.have.property("error");
+      expect(h.sends[0].response).to.deep.equal({ error: "msgAdminOnly" });
       // the reject is visible at warn (so an unexpected-but-legit origin is recoverable).
       expect(h.logs.some(l => l.level === "warn" && l.msg.includes("rejected"))).to.equal(true);
     });

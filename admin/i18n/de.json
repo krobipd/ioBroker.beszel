@@ -309,7 +309,7 @@
   "msgConnectedNoSystems": "Angemeldet, aber dieses Konto sieht keine Systeme — den Benutzer im Hub den Systemen zuordnen (oder den Hub mit SHARE_ALL_SYSTEMS=true betreiben)",
   "msgUrlInvalid": "Hub-URL ist ungültig: %s",
   "msgCredentialsRequired": "URL, E-Mail und Passwort sind erforderlich",
-  "msgAdminOnly": "Der Verbindungstest ist nur aus der Admin-Oberfläche möglich",
+  "msgAdminOnly": "Außerhalb der Admin-Oberfläche prüft der Verbindungstest nur die eingestellte Hub-Adresse",
   "msgUnknownCommand": "Unbekannter Befehl",
   "removalHeader": "Löschen von Datenpunkten",
   "removalInfo": "Der Adapter löscht Datenpunkte, die er nicht mehr braucht, zum Beispiel nach einem Update. Für Datenpunkte, die du mit history, sql oder influxdb aufzeichnest oder die ein anderer Adapter wie telegram nutzt, legst du hier fest, ob sie auch gelöscht werden und was mit ihren History-Werten passiert.",

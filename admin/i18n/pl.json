@@ -309,7 +309,7 @@
   "msgConnectedNoSystems": "Zalogowano, ale to konto nie widzi żadnych systemów — przypisz użytkownika do systemów w hubie (lub uruchom hub z SHARE_ALL_SYSTEMS=true)",
   "msgUrlInvalid": "Nieprawidłowy adres URL huba: %s",
   "msgCredentialsRequired": "Wymagane są adres URL, e-mail i hasło",
-  "msgAdminOnly": "Test połączenia jest dostępny tylko z interfejsu administracyjnego",
+  "msgAdminOnly": "Poza interfejsem administracyjnym test połączenia sprawdza tylko ustawiony adres huba",
   "msgUnknownCommand": "Nieznane polecenie",
   "removalHeader": "Usuwanie punktów danych",
   "removalInfo": "Adapter usuwa punkty danych, których już nie potrzebuje, na przykład po aktualizacji. W przypadku punktów danych, które rejestrujesz za pomocą history, sql lub influxdb albo których używa inny adapter, na przykład telegram, określasz tutaj, czy mają być także usuwane i co stanie się z ich danymi historycznymi.",

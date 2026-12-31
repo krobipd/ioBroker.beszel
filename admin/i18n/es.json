@@ -309,7 +309,7 @@
   "msgConnectedNoSystems": "Sesión iniciada, pero esta cuenta no ve ningún sistema — asigna el usuario a los sistemas en el Hub (o ejecuta el Hub con SHARE_ALL_SYSTEMS=true)",
   "msgUrlInvalid": "URL del Hub no válida: %s",
   "msgCredentialsRequired": "Se requieren URL, correo electrónico y contraseña",
-  "msgAdminOnly": "La prueba de conexión solo está disponible desde la interfaz de administración",
+  "msgAdminOnly": "Fuera de la interfaz de administración, la prueba de conexión solo comprueba la dirección del Hub configurada",
   "msgUnknownCommand": "Comando desconocido",
   "removalHeader": "Eliminar puntos de datos",
   "removalInfo": "El adaptador elimina los puntos de datos que ya no necesita, por ejemplo tras una actualización. Para los puntos de datos que registras con history, sql o influxdb o que utiliza otro adaptador como telegram, decides aquí si también se eliminan y qué ocurre con sus datos de historial.",

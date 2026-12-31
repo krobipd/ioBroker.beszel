@@ -309,7 +309,7 @@
   "msgConnectedNoSystems": "已登录，但此账户看不到任何系统 — 请在 Hub 中将该用户分配给系统（或以 SHARE_ALL_SYSTEMS=true 运行 Hub）",
   "msgUrlInvalid": "Hub URL 无效：%s",
   "msgCredentialsRequired": "需要 URL、电子邮箱和密码",
-  "msgAdminOnly": "连接测试仅可在管理界面中执行",
+  "msgAdminOnly": "在管理界面之外，连接测试仅检查设置中的 Hub 地址",
   "msgUnknownCommand": "未知命令",
   "removalHeader": "删除数据点",
   "removalInfo": "适配器会删除其不再需要的数据点，例如在更新之后。对于您使用 history、sql 或 influxdb 记录的数据点，或其他适配器（如 telegram）使用的数据点，您可以在此决定是否也将其删除，以及如何处理其历史数据。",

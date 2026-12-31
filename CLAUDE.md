@@ -110,6 +110,7 @@ Konfigurierbare Metriken (global für alle Systeme), gruppiert in Kategorien (Sy
 66. **Eine 429 gilt für den ganzen Hub und in voller Länge** — die Frist aus `Retry-After` (Sekunden oder Datum) steht je `host:port` für alle Clients des Prozesses; bis 30 s wartet die Anfrage selbst, länger endet sie als `RATE_LIMITED`, ohne den Hub zu fragen.
 67. **Jedes Löschen läuft über `StateManager.remove()`** — der Flotten-Baustein `object-removal` fragt die zwei Löschoptionen des Nutzers (`deleteRecordedStates`, `deleteRecordedHistory`); die Buchhaltung folgt dem, was wirklich weg ist, ein behaltenes Objekt (`keptIds`) wird erst nach Rückkehr oder Neustart wieder gefragt, und ein behaltener Systembaum steht auf offline und wird nie an ein anderes System vergeben.
 68. **Jede Anfrage hält einen Platz im Budget der Instanz** — die Fenster stehen allein in `src/lib/api-limits.json` (Anmeldung 10/60 s seit Hub 0.22.0, `/api/` 300/10 s), `call-budget.ts` lässt eine Anfrage warten, bis Platz ist; Poll und Verbindungstest teilen es, und über einen Neustart trägt es `call-budget.json` im Datenordner.
+69. **Den Verbindungstest mit fremder Adresse darf nur die Admin-Oberfläche (0.20.0)** — jeder andere Absender (ein Skript) bekommt nur die Adresse aus den Einstellungen dieser Instanz geprüft, sonst `msgAdminOnly` und eine WARN, ohne dass ein Client entsteht; ein fehlender Absender gilt als Admin-Oberfläche.
 
 ## Tests
 
