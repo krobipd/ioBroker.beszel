@@ -70,10 +70,10 @@ Use the **Test Connection** button to verify your credentials before saving.
 
 A datapoint disappears when its system, sensor, container or metric is gone. These two options decide what happens when you record it with history, sql or influxdb; a datapoint without a recording is always deleted.
 
-| Option                           | Description                                                                                                     | Default |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------- |
-| **Delete datapoints**            | On: the datapoint is deleted. Off: it stays, and the log names it.                                              | on      |
-| **Delete the history data too**  | On: the values of the datapoint stored in history, sql or influxdb are deleted as well. Off: they stay there.   | off     |
+| Option                          | Description                                                                                                   | Default |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------- |
+| **Delete datapoints**           | On: the datapoint is deleted. Off: it stays, and the log names it.                                            | on      |
+| **Delete the history data too** | On: the values of the datapoint stored in history, sql or influxdb are deleted as well. Off: they stay there. | off     |
 
 ### Metrics
 
@@ -319,6 +319,7 @@ beszel.0.
 - New: missing or invalid settings show up as a notification in the admin, and the instance waits until they are corrected
 - New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
+- Improved: the name of a datapoint says which container, drive, pool, service or monitor it belongs to, for example "Container nginx: CPU Usage"
 - Improved: a Hub that keeps answering with errors is asked less often, at most every 5 minutes, until it answers properly again
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
 - Changed: a script may run the connection test against the Hub address from the settings; any other address stays reserved for the admin UI

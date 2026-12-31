@@ -28,7 +28,7 @@ import {
   METRIC_DEPENDENCIES,
   systemStatusStates,
 } from "./metric-registry";
-import type { LocalizedName, MetricDef } from "./metric-registry";
+import type { DynamicLeafId, LocalizedName, MetricDef } from "./metric-registry";
 import { removeObject } from "./object-removal";
 import type {
   AdapterConfig,
@@ -243,6 +243,13 @@ export class StateManager {
    * the same objects again.
    */
   private readonly keptIds = new Set<string>();
+  /**
+   * The names of the channels the Hub named (`containers.nginx` → "nginx"), by id. Every
+   * datapoint below such a channel carries it in its own name — on a system with three
+   * containers three datapoints would otherwise read "CPU usage". From the startup snapshot
+   * as well, because a system without a reading gets its names from there.
+   */
+  private readonly memberNames = new Map<string, string>();
   /** Whether {@link snapshotExistingStates} has run — the retired-state sweep depends on it. */
   private snapshotTaken = false;
   private createdStatesCount = 0;
@@ -293,6 +300,9 @@ export class StateManager {
         }
       } else if (row.value?.type === "channel") {
         this.knownChannelIds.add(id);
+        if (typeof row.value.common?.name === "string") {
+          this.memberNames.set(id, row.value.common.name);
+        }
       } else if (row.value?.type === "device") {
         this.knownDeviceIds.add(id);
         this.primeDevice(id, row.value);
@@ -1017,23 +1027,23 @@ export class StateManager {
           API_NAMED,
         );
         const measured = m.updated !== undefined;
-        await this.createAndSetState(`${b}.protocol`, leafCommon("monitorProtocol"), m.protocol);
-        await this.createAndSetState(`${b}.target`, leafCommon("monitorTarget"), m.target);
+        await this.setLeaf(`${b}.protocol`, "monitorProtocol", m.protocol);
+        await this.setLeaf(`${b}.target`, "monitorTarget", m.target);
         if (m.protocol === "tcp") {
-          await this.createAndSetState(`${b}.port`, leafCommon("monitorPort"), m.port);
+          await this.setLeaf(`${b}.port`, "monitorPort", m.port);
         }
-        await this.createAndSetState(`${b}.interval`, leafCommon("monitorInterval"), m.interval);
-        await this.createAndSetState(`${b}.enabled`, leafCommon("monitorEnabled"), m.enabled);
-        await this.createAndSetState(`${b}.response`, leafCommon("monitorResponse"), ms(m.res));
-        await this.createAndSetState(`${b}.response_avg_1h`, leafCommon("monitorResponseAvg"), ms(m.resAvg1h));
-        await this.createAndSetState(`${b}.response_min_1h`, leafCommon("monitorResponseMin"), ms(m.resMin1h));
-        await this.createAndSetState(`${b}.response_max_1h`, leafCommon("monitorResponseMax"), ms(m.resMax1h));
-        await this.createAndSetState(`${b}.loss_1h`, leafCommon("monitorLoss"), measured ? m.loss1h : null);
-        await this.createAndSetState(`${b}.last_update`, leafCommon("monitorLastUpdate"), m.updated ?? null);
+        await this.setLeaf(`${b}.interval`, "monitorInterval", m.interval);
+        await this.setLeaf(`${b}.enabled`, "monitorEnabled", m.enabled);
+        await this.setLeaf(`${b}.response`, "monitorResponse", ms(m.res));
+        await this.setLeaf(`${b}.response_avg_1h`, "monitorResponseAvg", ms(m.resAvg1h));
+        await this.setLeaf(`${b}.response_min_1h`, "monitorResponseMin", ms(m.resMin1h));
+        await this.setLeaf(`${b}.response_max_1h`, "monitorResponseMax", ms(m.resMax1h));
+        await this.setLeaf(`${b}.loss_1h`, "monitorLoss", measured ? m.loss1h : null);
+        await this.setLeaf(`${b}.last_update`, "monitorLastUpdate", m.updated ?? null);
         const probeLoss =
           probe && probe.total > 0 ? Math.round(((probe.total - probe.success) / probe.total) * 10000) / 100 : null;
-        await this.setOptionalState(`${b}.last_probe_loss`, leafCommon("monitorLastProbeLoss"), probeLoss);
-        await this.setOptionalState(`${b}.last_probe`, leafCommon("monitorLastProbe"), probe?.created ?? null);
+        await this.setOptionalState(`${b}.last_probe_loss`, "monitorLastProbeLoss", probeLoss);
+        await this.setOptionalState(`${b}.last_probe`, "monitorLastProbe", probe?.created ?? null);
       },
     );
   }
@@ -1148,6 +1158,7 @@ export class StateManager {
       this.createdIds,
       this.knownChannelIds,
       this.knownDeviceIds,
+      this.memberNames,
       this.dynamicChildren,
       this.deviceWritten,
       this.deviceIcons,
@@ -1404,7 +1415,7 @@ export class StateManager {
       for (const entry of DYNAMIC_LEAF_PATTERNS) {
         const m = rel.match(entry.match);
         if (m) {
-          await this.ensureStateObject(id, leafCommon(entry.id, m[1]));
+          await this.ensureStateObject(id, leafCommon(entry.id, m[1] ?? this.memberOf(id)));
           break;
         }
       }
@@ -1533,26 +1544,10 @@ export class StateManager {
         async (safeId, iface, vals) => {
           // Interface name is OS-defined (eth0, wlan0, ...) → kept as-is.
           await this.ensureChannel(`${sysId}.network.interfaces.${safeId}`, sanitizeDisplayName(iface), API_NAMED);
-          await this.createAndSetState(
-            `${sysId}.network.interfaces.${safeId}.up`,
-            leafCommon("ifaceUp"),
-            bytesToMib(vals[0]),
-          );
-          await this.createAndSetState(
-            `${sysId}.network.interfaces.${safeId}.down`,
-            leafCommon("ifaceDown"),
-            bytesToMib(vals[1]),
-          );
-          await this.createAndSetState(
-            `${sysId}.network.interfaces.${safeId}.total_up`,
-            leafCommon("ifaceTotalUp"),
-            bytesToGib(vals[2]),
-          );
-          await this.createAndSetState(
-            `${sysId}.network.interfaces.${safeId}.total_down`,
-            leafCommon("ifaceTotalDown"),
-            bytesToGib(vals[3]),
-          );
+          await this.setLeaf(`${sysId}.network.interfaces.${safeId}.up`, "ifaceUp", bytesToMib(vals[0]));
+          await this.setLeaf(`${sysId}.network.interfaces.${safeId}.down`, "ifaceDown", bytesToMib(vals[1]));
+          await this.setLeaf(`${sysId}.network.interfaces.${safeId}.total_up`, "ifaceTotalUp", bytesToGib(vals[2]));
+          await this.setLeaf(`${sysId}.network.interfaces.${safeId}.total_down`, "ifaceTotalDown", bytesToGib(vals[3]));
         },
       );
     }
@@ -1570,26 +1565,22 @@ export class StateManager {
         },
         async (safeId, gpuId, gpuData) => {
           await this.ensureChannel(`${sysId}.gpu.${safeId}`, sanitizeDisplayName(gpuData.n ?? gpuId), API_NAMED);
-          await this.createAndSetState(
-            `${sysId}.gpu.${safeId}.usage`,
-            leafCommon("gpuUsage"),
-            clampPercent(gpuData.u ?? null),
-          );
+          await this.setLeaf(`${sysId}.gpu.${safeId}.usage`, "gpuUsage", clampPercent(gpuData.u ?? null));
           // `mu`/`mt` are `omitzero`: a GPU without dedicated memory (Intel/AMD iGPU,
           // Apple) sends neither — the Hub UI draws no VRAM chart then (`mt > 0`), and no
           // datapoint stands at null for it here.
           const hasVram = (gpuData.mt ?? 0) > 0;
           await this.setOrRetire(
             `${sysId}.gpu.${safeId}.memory_used`,
-            leafCommon("gpuMemoryUsed"),
+            "gpuMemoryUsed",
             hasVram ? (gpuData.mu ?? 0) : null,
           );
           await this.setOrRetire(
             `${sysId}.gpu.${safeId}.memory_total`,
-            leafCommon("gpuMemoryTotal"),
+            "gpuMemoryTotal",
             hasVram ? (gpuData.mt ?? null) : null,
           );
-          await this.createAndSetState(`${sysId}.gpu.${safeId}.power`, leafCommon("gpuPower"), gpuData.p ?? null);
+          await this.setLeaf(`${sysId}.gpu.${safeId}.power`, "gpuPower", gpuData.p ?? null);
           // GPU details (v0.6.0): package power + per-engine usage. Engines the
           // driver stopped reporting get pruned (debounced) — nested group.
           if (config.metrics_gpuDetails) {
@@ -1598,7 +1589,7 @@ export class StateManager {
             // draws exactly 0 W is no reading, so the datapoint exists only above 0.
             await this.setOrRetire(
               `${sysId}.gpu.${safeId}.power_package`,
-              leafCommon("gpuPowerPackage"),
+              "gpuPowerPackage",
               (gpuData.pp ?? 0) > 0 ? (gpuData.pp ?? null) : null,
             );
             await this.syncDynamicGroup(
@@ -1643,38 +1634,18 @@ export class StateManager {
           // v0.4.3 (SM8): clamped whole percent, shared with the ZFS pools (usedPercent).
           const percent = usedPercent(total, used);
 
-          await this.createAndSetState(
-            `${sysId}.filesystems.${safeId}.disk_percent`,
-            leafCommon("fsDiskPercent"),
-            percent,
-          );
-          await this.createAndSetState(`${sysId}.filesystems.${safeId}.disk_used`, leafCommon("fsDiskUsed"), used);
-          await this.createAndSetState(`${sysId}.filesystems.${safeId}.disk_total`, leafCommon("fsDiskTotal"), total);
-          await this.createAndSetState(
-            `${sysId}.filesystems.${safeId}.read_speed`,
-            leafCommon("fsReadSpeed"),
-            fsRate(fsData.rb, fsData.r),
-          );
-          await this.createAndSetState(
-            `${sysId}.filesystems.${safeId}.write_speed`,
-            leafCommon("fsWriteSpeed"),
-            fsRate(fsData.wb, fsData.w),
-          );
+          await this.setLeaf(`${sysId}.filesystems.${safeId}.disk_percent`, "fsDiskPercent", percent);
+          await this.setLeaf(`${sysId}.filesystems.${safeId}.disk_used`, "fsDiskUsed", used);
+          await this.setLeaf(`${sysId}.filesystems.${safeId}.disk_total`, "fsDiskTotal", total);
+          await this.setLeaf(`${sysId}.filesystems.${safeId}.read_speed`, "fsReadSpeed", fsRate(fsData.rb, fsData.r));
+          await this.setLeaf(`${sysId}.filesystems.${safeId}.write_speed`, "fsWriteSpeed", fsRate(fsData.wb, fsData.w));
           // Beszel 0.19.0: cumulative device counters per filesystem — a volume in GB,
           // gated on presence so an older Hub creates no empty state.
           if (fsData.tr !== undefined) {
-            await this.createAndSetState(
-              `${sysId}.filesystems.${safeId}.total_read`,
-              leafCommon("fsTotalRead"),
-              bytesToGib(fsData.tr),
-            );
+            await this.setLeaf(`${sysId}.filesystems.${safeId}.total_read`, "fsTotalRead", bytesToGib(fsData.tr));
           }
           if (fsData.tw !== undefined) {
-            await this.createAndSetState(
-              `${sysId}.filesystems.${safeId}.total_write`,
-              leafCommon("fsTotalWrite"),
-              bytesToGib(fsData.tw),
-            );
+            await this.setLeaf(`${sysId}.filesystems.${safeId}.total_write`, "fsTotalWrite", bytesToGib(fsData.tw));
           }
         },
       );
@@ -1702,25 +1673,21 @@ export class StateManager {
           await this.ensureChannel(base, StateManager.poolDisplayName(poolName, pool.n), API_NAMED);
           const total = pool.d ?? null;
           const used = pool.du ?? null;
-          await this.createAndSetState(`${base}.pool_type`, leafCommon("zfsPoolType"), StateManager.poolType(poolName));
-          await this.createAndSetState(`${base}.raw`, leafCommon("zfsRaw"), pool.raw === true);
+          await this.setLeaf(`${base}.pool_type`, "zfsPoolType", StateManager.poolType(poolName));
+          await this.setLeaf(`${base}.raw`, "zfsRaw", pool.raw === true);
           if (pool.raw === true) {
             // Raw physical bytes (a btrfs pool whose filesystem figures the agent could not
             // read, RAID copies counted twice): the agent calls them unsuitable for alerts,
             // so no percentage is derived from them.
             await this.deleteStateIfKnown(`${base}.disk_percent`);
           } else {
-            await this.createAndSetState(
-              `${base}.disk_percent`,
-              leafCommon("zfsDiskPercent"),
-              usedPercent(total, used),
-            );
+            await this.setLeaf(`${base}.disk_percent`, "zfsDiskPercent", usedPercent(total, used));
           }
-          await this.createAndSetState(`${base}.disk_used`, leafCommon("zfsDiskUsed"), used);
-          await this.createAndSetState(`${base}.disk_total`, leafCommon("zfsDiskTotal"), total);
-          await this.createAndSetState(`${base}.read_speed`, leafCommon("zfsReadSpeed"), bytesToMib(pool.rb ?? 0));
-          await this.createAndSetState(`${base}.write_speed`, leafCommon("zfsWriteSpeed"), bytesToMib(pool.wb ?? 0));
-          await this.createAndSetState(`${base}.health`, leafCommon("zfsHealth"), pool.h ?? null);
+          await this.setLeaf(`${base}.disk_used`, "zfsDiskUsed", used);
+          await this.setLeaf(`${base}.disk_total`, "zfsDiskTotal", total);
+          await this.setLeaf(`${base}.read_speed`, "zfsReadSpeed", bytesToMib(pool.rb ?? 0));
+          await this.setLeaf(`${base}.write_speed`, "zfsWriteSpeed", bytesToMib(pool.wb ?? 0));
+          await this.setLeaf(`${base}.health`, "zfsHealth", pool.h ?? null);
         },
       );
     }
@@ -1775,9 +1742,9 @@ export class StateManager {
       await this.ensureChannel(base, StateManager.poolDisplayName(pool.name, pool.displayName), API_NAMED);
 
       if (pool.scrubState !== undefined) {
-        await this.createAndSetState(`${base}.scrub_state`, leafCommon("scrubState"), pool.scrubState);
-        await this.createAndSetState(`${base}.scrub_progress`, leafCommon("scrubProgress"), pool.scrubProgress ?? null);
-        await this.createAndSetState(`${base}.scrub_errors`, leafCommon("scrubErrors"), pool.scrubErrors ?? null);
+        await this.setLeaf(`${base}.scrub_state`, "scrubState", pool.scrubState);
+        await this.setLeaf(`${base}.scrub_progress`, "scrubProgress", pool.scrubProgress ?? null);
+        await this.setLeaf(`${base}.scrub_errors`, "scrubErrors", pool.scrubErrors ?? null);
       } else {
         // No scrub record: a ZFS pool never scrubbed, or any btrfs pool (the agent sends
         // none). Three datapoints that could only ever hold null would be hardware the
@@ -1797,10 +1764,10 @@ export class StateManager {
         async (vdevId, rawName, vdev) => {
           const vb = `${base}.vdevs.${vdevId}`;
           await this.ensureChannel(vb, sanitizeDisplayName(rawName), API_NAMED);
-          await this.createAndSetState(`${vb}.state`, leafCommon("vdevState"), vdev.state ?? null);
-          await this.createAndSetState(`${vb}.read_errors`, leafCommon("vdevRead"), vdev.readErrors);
-          await this.createAndSetState(`${vb}.write_errors`, leafCommon("vdevWrite"), vdev.writeErrors);
-          await this.createAndSetState(`${vb}.checksum_errors`, leafCommon("vdevChecksum"), vdev.checksumErrors);
+          await this.setLeaf(`${vb}.state`, "vdevState", vdev.state ?? null);
+          await this.setLeaf(`${vb}.read_errors`, "vdevRead", vdev.readErrors);
+          await this.setLeaf(`${vb}.write_errors`, "vdevWrite", vdev.writeErrors);
+          await this.setLeaf(`${vb}.checksum_errors`, "vdevChecksum", vdev.checksumErrors);
         },
       );
 
@@ -1816,9 +1783,9 @@ export class StateManager {
           await this.ensureChannel(db, sanitizeDisplayName(rawName), API_NAMED);
           // `used`/`avail` are omitempty: an older Hub leaves out a 0 — a full dataset
           // must read 0 available, not "unknown".
-          await this.createAndSetState(`${db}.used`, leafCommon("datasetUsed"), bytesToGib(ds.used ?? 0));
-          await this.createAndSetState(`${db}.avail`, leafCommon("datasetAvail"), bytesToGib(ds.avail ?? 0));
-          await this.createAndSetState(`${db}.mountpoint`, leafCommon("datasetMount"), ds.mountpoint ?? null);
+          await this.setLeaf(`${db}.used`, "datasetUsed", bytesToGib(ds.used ?? 0));
+          await this.setLeaf(`${db}.avail`, "datasetAvail", bytesToGib(ds.avail ?? 0));
+          await this.setLeaf(`${db}.mountpoint`, "datasetMount", ds.mountpoint ?? null);
         },
       );
     }
@@ -1831,13 +1798,13 @@ export class StateManager {
    * tree — the same debounce as `goneWhenAbsent: "stats"`).
    *
    * @param id State id, namespace-relative.
-   * @param common The state's common.
+   * @param leaf Which leaf of {@link LEAF_COMMONS} it is.
    * @param value The reading, or `null` when there is none.
    */
-  private async setOrRetire(id: string, common: ioBroker.StateCommon, value: number | null): Promise<void> {
+  private async setOrRetire(id: string, leaf: DynamicLeafId, value: number | null): Promise<void> {
     if (value !== null) {
       this.absentLastPoll.delete(id);
-      await this.createAndSetState(id, common, value);
+      await this.setLeaf(id, leaf, value);
       return;
     }
     if (!this.createdIds.has(id) && !this.knownStateIds.has(id)) {
@@ -1856,14 +1823,14 @@ export class StateManager {
    * does not exist yet is not created; one that exists gets `null`.
    *
    * @param id State id, namespace-relative.
-   * @param common The state's common.
+   * @param leaf Which leaf of {@link LEAF_COMMONS} it is.
    * @param value The reading, or `null` when there is none.
    */
-  private async setOptionalState(id: string, common: ioBroker.StateCommon, value: number | null): Promise<void> {
+  private async setOptionalState(id: string, leaf: DynamicLeafId, value: number | null): Promise<void> {
     if (value === null && !this.createdIds.has(id) && !this.knownStateIds.has(id)) {
       return;
     }
-    await this.createAndSetState(id, common, value);
+    await this.setLeaf(id, leaf, value);
   }
 
   /**
@@ -1887,15 +1854,15 @@ export class StateManager {
       async (safeId, rawName, dev) => {
         const b = `${sysId}.smart.${safeId}`;
         await this.ensureChannel(b, sanitizeDisplayName(rawName), API_NAMED);
-        await this.createAndSetState(`${b}.state`, leafCommon("smartState"), dev.state ?? null);
-        await this.createAndSetState(`${b}.model`, leafCommon("smartModel"), dev.model ?? null);
-        await this.createAndSetState(`${b}.serial`, leafCommon("smartSerial"), dev.serial ?? null);
-        await this.createAndSetState(`${b}.firmware`, leafCommon("smartFirmware"), dev.firmware ?? null);
-        await this.createAndSetState(`${b}.interface`, leafCommon("smartType"), dev.type ?? null);
-        await this.setOptionalState(`${b}.temperature`, leafCommon("smartTemp"), dev.temperature ?? null);
-        await this.setOptionalState(`${b}.capacity`, leafCommon("smartCapacity"), bytesToGib(dev.capacity));
-        await this.createAndSetState(`${b}.power_on_hours`, leafCommon("smartHours"), dev.hours ?? null);
-        await this.createAndSetState(`${b}.power_cycles`, leafCommon("smartCycles"), dev.cycles ?? null);
+        await this.setLeaf(`${b}.state`, "smartState", dev.state ?? null);
+        await this.setLeaf(`${b}.model`, "smartModel", dev.model ?? null);
+        await this.setLeaf(`${b}.serial`, "smartSerial", dev.serial ?? null);
+        await this.setLeaf(`${b}.firmware`, "smartFirmware", dev.firmware ?? null);
+        await this.setLeaf(`${b}.interface`, "smartType", dev.type ?? null);
+        await this.setOptionalState(`${b}.temperature`, "smartTemp", dev.temperature ?? null);
+        await this.setOptionalState(`${b}.capacity`, "smartCapacity", bytesToGib(dev.capacity));
+        await this.setLeaf(`${b}.power_on_hours`, "smartHours", dev.hours ?? null);
+        await this.setLeaf(`${b}.power_cycles`, "smartCycles", dev.cycles ?? null);
       },
     );
   }
@@ -1919,12 +1886,12 @@ export class StateManager {
       async (safeId, rawName, unit) => {
         const b = `${sysId}.services.${safeId}`;
         await this.ensureChannel(b, sanitizeDisplayName(rawName), API_NAMED);
-        await this.createAndSetState(`${b}.state`, leafCommon("serviceState"), serviceStateLabel(unit.state));
-        await this.createAndSetState(`${b}.sub_state`, leafCommon("serviceSub"), serviceSubLabel(unit.sub));
-        await this.createAndSetState(`${b}.cpu`, leafCommon("serviceCpu"), unit.cpu);
-        await this.createAndSetState(`${b}.cpu_peak`, leafCommon("serviceCpuPeak"), unit.cpuPeak);
-        await this.createAndSetState(`${b}.memory`, leafCommon("serviceMem"), bytesToMib(unit.memory));
-        await this.createAndSetState(`${b}.memory_peak`, leafCommon("serviceMemPeak"), bytesToMib(unit.memPeak));
+        await this.setLeaf(`${b}.state`, "serviceState", serviceStateLabel(unit.state));
+        await this.setLeaf(`${b}.sub_state`, "serviceSub", serviceSubLabel(unit.sub));
+        await this.setLeaf(`${b}.cpu`, "serviceCpu", unit.cpu);
+        await this.setLeaf(`${b}.cpu_peak`, "serviceCpuPeak", unit.cpuPeak);
+        await this.setLeaf(`${b}.memory`, "serviceMem", bytesToMib(unit.memory));
+        await this.setLeaf(`${b}.memory_peak`, "serviceMemPeak", bytesToMib(unit.memPeak));
       },
     );
   }
@@ -1976,41 +1943,25 @@ export class StateManager {
       }
       // container.name is user-defined (Docker container name) → keep as-is.
       await this.ensureChannel(`${sysId}.containers.${cId}`, sanitizeDisplayName(container.name), API_NAMED);
-      await this.createAndSetState(
-        `${sysId}.containers.${cId}.status`,
-        leafCommon("containerStatus"),
-        container.status,
-      );
+      await this.setLeaf(`${sysId}.containers.${cId}.status`, "containerStatus", container.status);
       // v0.4.3 (SM7): `containerHealthLabel` floors the index — API drift could send a
       // float (e.g. 2.5), which a bare lookup resolves to undefined. The word list and
       // the matching `common.states` hint live together in the registry (v0.16.0).
-      await this.createAndSetState(
+      await this.setLeaf(
         `${sysId}.containers.${cId}.health`,
-        leafCommon("containerHealth"),
+        "containerHealth",
         containerHealthLabel(container.health),
       );
-      await this.createAndSetState(`${sysId}.containers.${cId}.cpu`, leafCommon("containerCpu"), container.cpu);
-      await this.createAndSetState(
-        `${sysId}.containers.${cId}.memory`,
-        leafCommon("containerMemory"),
-        container.memory,
-      );
-      await this.createAndSetState(`${sysId}.containers.${cId}.image`, leafCommon("containerImage"), container.image);
+      await this.setLeaf(`${sysId}.containers.${cId}.cpu`, "containerCpu", container.cpu);
+      await this.setLeaf(`${sysId}.containers.${cId}.memory`, "containerMemory", container.memory);
+      await this.setLeaf(`${sysId}.containers.${cId}.image`, "containerImage", container.image);
       // v0.6.0: combined network throughput (sent + recv, bytes/s). Only when
       // the Hub provides it — older Hubs omit the `net` column.
       if (container.net != null) {
-        await this.createAndSetState(
-          `${sysId}.containers.${cId}.network`,
-          leafCommon("containerNetwork"),
-          container.net,
-        );
+        await this.setLeaf(`${sysId}.containers.${cId}.network`, "containerNetwork", container.net);
       }
       if (container.updatable !== undefined) {
-        await this.createAndSetState(
-          `${sysId}.containers.${cId}.update_available`,
-          leafCommon("containerUpdate"),
-          container.updatable,
-        );
+        await this.setLeaf(`${sysId}.containers.${cId}.update_available`, "containerUpdate", container.updatable);
       }
     }
   }
@@ -2191,6 +2142,45 @@ export class StateManager {
     // freshly created channel joins it — everything that asks "does this channel
     // exist" now reads this set instead of the objects DB.
     this.knownChannelIds.add(id);
+    if (typeof name === "string" && this.memberNames.get(id) !== name) {
+      // The Hub renamed the member (a btrfs label): datapoints refreshed under the old name
+      // before this reading are due again.
+      this.memberNames.set(id, name);
+      for (const leaf of StateManager.idsUnder(this.knownStateIds, id)) {
+        this.createdIds.delete(leaf);
+      }
+    }
+  }
+
+  /**
+   * What the name of a dynamic group's datapoint says about its member: the name of the
+   * channel it stands in. A pool device also names its pool (`mirror-0` exists in every
+   * mirrored pool), and a GPU goes by its number — two cards of one model share a name.
+   *
+   * @param leafId State id, namespace-relative.
+   */
+  private memberOf(leafId: string): string {
+    const path = leafId.split(".").slice(0, -1);
+    const name = (depth: number): string => {
+      const segments = path.slice(0, depth);
+      return this.memberNames.get(segments.join(".")) ?? segments[depth - 1];
+    };
+    // systems.<name>.<group>.<member>[.<subgroup>.<submember>]
+    if (path[2] === "gpu") {
+      return path[3];
+    }
+    return path[4] === "vdevs" ? `${name(4)} / ${name(6)}` : name(path.length);
+  }
+
+  /**
+   * Write one adapter-named datapoint of a dynamic group.
+   *
+   * @param id State id, namespace-relative.
+   * @param leaf Which leaf of {@link LEAF_COMMONS} it is.
+   * @param value The value to write.
+   */
+  private async setLeaf(id: string, leaf: DynamicLeafId, value: ioBroker.StateValue): Promise<void> {
+    await this.createAndSetState(id, leafCommon(leaf, this.memberOf(id)), value);
   }
 
   /**

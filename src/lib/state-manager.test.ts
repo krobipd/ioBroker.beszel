@@ -3,7 +3,11 @@ import { join } from "node:path";
 
 vi.mock("@iobroker/adapter-core", () => ({
   I18n: {
-    getTranslatedObject: vi.fn((key: string) => ({ en: key, de: `${key}_de` })),
+    // A placeholder value is shown behind the key: "containerCpu[nginx]".
+    getTranslatedObject: vi.fn((key: string, ...args: (string | number)[]) => {
+      const shown = args.length > 0 ? `${key}[${args.join(",")}]` : key;
+      return { en: shown, de: `${shown}_de` };
+    }),
     // `common.states` labels go through the plain-string path, not the object one.
     translate: vi.fn((key: string) => key),
   },
@@ -303,6 +307,52 @@ function richStats(): SystemStats {
     f: { cpu_fan: 950 },
     bats: { bat0: 88 },
     g: { gpu0: { n: "NVIDIA RTX 4090", u: 80, mu: 8704, mt: 24576, p: 350, pp: 380, e: { render: 40 } } },
+  };
+}
+
+function richExtras(): SystemExtras {
+  return {
+    zfsPools: [
+      {
+        id: "z1",
+        system: "sys-1",
+        name: "tank",
+        scrubState: "FINISHED",
+        scrubProgress: "repaired 0B in 00:12:34",
+        scrubErrors: 0,
+        vdevs: [{ name: "mirror-0", state: "ONLINE", readErrors: 0, writeErrors: 0, checksumErrors: 1 }],
+        datasets: [{ name: "tank/media", used: 1073741824, avail: 2147483648, mountpoint: "/tank/media" }],
+      },
+    ],
+    smartDevices: [
+      {
+        id: "s1",
+        system: "sys-1",
+        name: "/dev/sda",
+        state: "PASSED",
+        model: "Samsung SSD 870",
+        serial: "S123",
+        firmware: "SVT01B6Q",
+        type: "sat",
+        temperature: 34,
+        capacity: 1000204886016,
+        hours: 12345,
+        cycles: 87,
+      },
+    ],
+    systemdServices: [
+      {
+        id: "u1",
+        system: "sys-1",
+        name: "ssh.service",
+        state: 0,
+        sub: 1,
+        cpu: 0.4,
+        cpuPeak: 2.1,
+        memory: 10485760,
+        memPeak: 20971520,
+      },
+    ],
   };
 }
 
@@ -2166,8 +2216,8 @@ describe("StateManager", () => {
         allMetricsConfig({ metrics_cpuCores: true }),
       );
       expect(adapter.objects.get("systems.my_server.cpu.cores.core0")?.common.name).to.deep.equal({
-        en: "cpuCore",
-        de: "cpuCore_de",
+        en: "cpuCore[0]",
+        de: "cpuCore[0]_de",
       });
     });
 
@@ -2207,7 +2257,67 @@ describe("StateManager", () => {
 
       const statusId = [...adapter.objects.keys()].find(k => /\.containers\.[^.]+\.status$/.test(k));
       expect(statusId, "the test fixture must produce a container status datapoint").to.not.be.undefined;
-      expect(adapter.objects.get(statusId!)?.common.name).to.deep.equal({ en: "status", de: "status_de" });
+      expect(adapter.objects.get(statusId!)?.common.name).to.deep.equal({
+        en: "containerStatus[nginx]",
+        de: "containerStatus[nginx]_de",
+      });
+    });
+
+    it("the name of a repeated datapoint says which member it belongs to, on both paths", async () => {
+      const cfg = allMetricsConfig();
+      const base = "systems.my_server";
+      const expected: Record<string, string> = {
+        "containers.nginx.cpu": "containerCpu[nginx]",
+        "network.interfaces.eth0.up": "ifaceUp[eth0]",
+        // Two cards of one model share a name, never a number.
+        "gpu.gpu0.usage": "gpuUsage[gpu0]",
+        "gpu.gpu0.power_package": "gpuPowerPackage[gpu0]",
+        "zfs.tank.health": "zfsHealth[tank]",
+        // `mirror-0` exists in every mirrored pool.
+        "zfs.tank.vdevs.mirror_0.state": "vdevState[tank / mirror-0]",
+        "zfs.tank.datasets.tank_media.used": "datasetUsed[tank/media]",
+        "smart.dev_sda.temperature": "smartTemp[/dev/sda]",
+        "services.ssh_service.cpu": "serviceCpu[ssh.service]",
+        "cpu.cores.core1": "cpuCore[1]",
+      };
+      const shown = (): Record<string, unknown> =>
+        Object.fromEntries(
+          Object.keys(expected).map(id => [
+            id,
+            (adapter.objects.get(`${base}.${id}`)?.common.name as { en: string } | undefined)?.en,
+          ]),
+        );
+      await manager.snapshotExistingStates();
+      const stats = { ...richStats(), z: { tank: { d: 100, du: 50, h: "ONLINE" } } };
+      await manager.updateSystem(testSystem, stats, testContainers, cfg, true, richExtras());
+      expect(shown(), "creation").to.deep.equal(expected);
+
+      // The same tree with the names of an older version, on a system that is down.
+      for (const id of Object.keys(expected)) {
+        const o = adapter.objects.get(`${base}.${id}`)!;
+        adapter.objects.set(`${base}.${id}`, { ...o, common: { ...o.common, name: { en: "old" } } });
+      }
+      const fresh = new StateManager(adapter as never);
+      await fresh.snapshotExistingStates();
+      await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
+      expect(shown(), "refresh").to.deep.equal(expected);
+    });
+
+    it("a member the Hub renamed while the adapter was off gets its new name on every datapoint", async () => {
+      // The refresh walk names the datapoints after the STORED channel; the reading that
+      // follows in the same poll brings the new label of the pool.
+      const cfg = allMetricsConfig();
+      const key = "b:7e1c9a3b";
+      const pool = (n: string): SystemStats => ({ ...testStats, z: { [key]: { n, d: 100, du: 50, h: "ONLINE" } } });
+      await manager.snapshotExistingStates();
+      await manager.updateSystem(testSystem, pool("old label"), [], cfg);
+
+      const fresh = new StateManager(adapter as never);
+      await fresh.snapshotExistingStates();
+      await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
+      await fresh.updateSystem(testSystem, pool("new label"), [], cfg);
+      const id = [...adapter.objects.keys()].find(k => /\.zfs\.[^.]+\.health$/.test(k))!;
+      expect(adapter.objects.get(id)?.common.name).to.have.property("en", "zfsHealth[new label]");
     });
 
     it("the group CHANNELS are refreshed too when the system has no stats", async () => {
@@ -3768,52 +3878,6 @@ describe("StateManager", () => {
    *
    * @returns Extras for `updateSystem`.
    */
-  function richExtras(): SystemExtras {
-    return {
-      zfsPools: [
-        {
-          id: "z1",
-          system: "sys-1",
-          name: "tank",
-          scrubState: "FINISHED",
-          scrubProgress: "repaired 0B in 00:12:34",
-          scrubErrors: 0,
-          vdevs: [{ name: "mirror-0", state: "ONLINE", readErrors: 0, writeErrors: 0, checksumErrors: 1 }],
-          datasets: [{ name: "tank/media", used: 1073741824, avail: 2147483648, mountpoint: "/tank/media" }],
-        },
-      ],
-      smartDevices: [
-        {
-          id: "s1",
-          system: "sys-1",
-          name: "/dev/sda",
-          state: "PASSED",
-          model: "Samsung SSD 870",
-          serial: "S123",
-          firmware: "SVT01B6Q",
-          type: "sat",
-          temperature: 34,
-          capacity: 1000204886016,
-          hours: 12345,
-          cycles: 87,
-        },
-      ],
-      systemdServices: [
-        {
-          id: "u1",
-          system: "sys-1",
-          name: "ssh.service",
-          state: 0,
-          sub: 1,
-          cpu: 0.4,
-          cpuPeak: 2.1,
-          memory: 10485760,
-          memPeak: 20971520,
-        },
-      ],
-    };
-  }
-
   describe("channel bookkeeping (v0.16.0)", () => {
     it("a channel cleanupMetrics deleted does NOT come back on a system without stats", async () => {
       // The bug: `knownChannelIds` was filled by the startup snapshot and never pruned,

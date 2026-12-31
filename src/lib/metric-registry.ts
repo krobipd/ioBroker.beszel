@@ -258,19 +258,26 @@ export function serviceSubLabel(index: number): string {
 
 /**
  * StateCommon of a container's health word (string, role `info.status`, states hint).
+ *
+ * @param member What the name carries: the container, or the pool.
  */
-export function containerHealthCommon(): ioBroker.StateCommon {
+export function containerHealthCommon(member = ""): ioBroker.StateCommon {
   return {
-    ...textCommon(tName("containerHealth"), "info.status", tDesc("descContainerHealth")),
+    ...textCommon(tName("containerHealth", member), "info.status", tDesc("descContainerHealth")),
     states: containerHealthStates(),
   };
 }
 
 /**
  * StateCommon of a ZFS pool's health word (string, role `info.status`, states hint).
+ *
+ * @param member What the name carries: the container, or the pool.
  */
-export function zfsHealthCommon(): ioBroker.StateCommon {
-  return { ...textCommon(tName("zfsHealth"), "info.status", tDesc("descZfsHealth")), states: zfsHealthStates() };
+export function zfsHealthCommon(member = ""): ioBroker.StateCommon {
+  return {
+    ...textCommon(tName("zfsHealth", member), "info.status", tDesc("descZfsHealth")),
+    states: zfsHealthStates(),
+  };
 }
 
 /**
@@ -708,7 +715,9 @@ export function commonFor(def: MetricDef): ioBroker.StateCommon {
 // -------------------------------------------------------------------------
 
 /**
- * The `common` of every adapter-named leaf inside a dynamic group, by id.
+ * The `common` of every adapter-named leaf inside a dynamic group, by id. Each name carries
+ * the member it belongs to ("Container nginx: CPU Usage"): no two datapoints of one system
+ * share a name.
  *
  * Exported so a test can replace one entry and prove that BOTH paths go through
  * {@link leafCommon} — the fleet lesson being that a table can be complete while a
@@ -717,95 +726,116 @@ export function commonFor(def: MetricDef): ioBroker.StateCommon {
 export const LEAF_COMMONS = {
   /** @param arg Core index, from the id (`core7`) or the creation loop. */
   cpuCore: (arg?: string) => percentCommon(tName("cpuCore", Number(arg ?? 0)), "value", tDesc("descCpuCore")),
-  ifaceUp: () => numCommon(tName("ifaceUp"), "MB/s", "value", tDesc("descIfaceSpeed")),
-  ifaceDown: () => numCommon(tName("ifaceDown"), "MB/s", "value", tDesc("descIfaceSpeed")),
-  ifaceTotalUp: () => numCommon(tName("ifaceTotalUp"), "GB", "value", tDesc("descIfaceTotal")),
-  ifaceTotalDown: () => numCommon(tName("ifaceTotalDown"), "GB", "value", tDesc("descIfaceTotal")),
-  gpuUsage: () => percentCommon(tName("gpuUsage"), "value", tDesc("descGpuUsage")),
-  gpuMemoryUsed: () => numCommon(tName("gpuMemoryUsed"), "MB", "value", tDesc("descGpuMemoryUsed")),
-  gpuMemoryTotal: () => numCommon(tName("gpuMemoryTotal"), "MB", "value", tDesc("descGpuMemoryTotal")),
-  gpuPower: () => numCommon(tName("gpuPower"), "W", "value.power", tDesc("descGpuPower")),
-  gpuPowerPackage: () => numCommon(tName("gpuPowerPackage"), "W", "value.power", tDesc("descGpuPowerPackage")),
-  fsDiskPercent: () => percentCommon(tName("diskPercent"), "value", tDesc("descExtraFs")),
-  fsDiskUsed: () => numCommon(tName("diskUsed"), "GB", "value", tDesc("descExtraFs")),
-  fsDiskTotal: () => numCommon(tName("diskTotal"), "GB", "value", tDesc("descExtraFs")),
-  fsReadSpeed: () => numCommon(tName("readSpeed"), "MB/s", "value", tDesc("descExtraFs")),
-  fsWriteSpeed: () => numCommon(tName("writeSpeed"), "MB/s", "value", tDesc("descExtraFs")),
-  fsTotalRead: () => numCommon(tName("diskTotalRead"), "GB", "value", tDesc("descDiskTotalIo")),
-  fsTotalWrite: () => numCommon(tName("diskTotalWrite"), "GB", "value", tDesc("descDiskTotalIo")),
-  zfsDiskPercent: () => percentCommon(tName("diskPercent"), "value", tDesc("descPool")),
-  zfsDiskUsed: () => numCommon(tName("diskUsed"), "GB", "value", tDesc("descPool")),
-  zfsDiskTotal: () => numCommon(tName("diskTotal"), "GB", "value", tDesc("descPool")),
-  zfsReadSpeed: () => numCommon(tName("readSpeed"), "MB/s", "value", tDesc("descPool")),
-  zfsWriteSpeed: () => numCommon(tName("writeSpeed"), "MB/s", "value", tDesc("descPool")),
-  zfsHealth: () => zfsHealthCommon(),
+  ifaceUp: (member = "") => numCommon(tName("ifaceUp", member), "MB/s", "value", tDesc("descIfaceSpeed")),
+  ifaceDown: (member = "") => numCommon(tName("ifaceDown", member), "MB/s", "value", tDesc("descIfaceSpeed")),
+  ifaceTotalUp: (member = "") => numCommon(tName("ifaceTotalUp", member), "GB", "value", tDesc("descIfaceTotal")),
+  ifaceTotalDown: (member = "") => numCommon(tName("ifaceTotalDown", member), "GB", "value", tDesc("descIfaceTotal")),
+  gpuUsage: (member = "") => percentCommon(tName("gpuUsage", member), "value", tDesc("descGpuUsage")),
+  gpuMemoryUsed: (member = "") => numCommon(tName("gpuMemoryUsed", member), "MB", "value", tDesc("descGpuMemoryUsed")),
+  gpuMemoryTotal: (member = "") =>
+    numCommon(tName("gpuMemoryTotal", member), "MB", "value", tDesc("descGpuMemoryTotal")),
+  gpuPower: (member = "") => numCommon(tName("gpuPower", member), "W", "value.power", tDesc("descGpuPower")),
+  gpuPowerPackage: (member = "") =>
+    numCommon(tName("gpuPowerPackage", member), "W", "value.power", tDesc("descGpuPowerPackage")),
+  fsDiskPercent: (member = "") => percentCommon(tName("fsDiskPercent", member), "value", tDesc("descExtraFs")),
+  fsDiskUsed: (member = "") => numCommon(tName("fsDiskUsed", member), "GB", "value", tDesc("descExtraFs")),
+  fsDiskTotal: (member = "") => numCommon(tName("fsDiskTotal", member), "GB", "value", tDesc("descExtraFs")),
+  fsReadSpeed: (member = "") => numCommon(tName("fsReadSpeed", member), "MB/s", "value", tDesc("descExtraFs")),
+  fsWriteSpeed: (member = "") => numCommon(tName("fsWriteSpeed", member), "MB/s", "value", tDesc("descExtraFs")),
+  fsTotalRead: (member = "") => numCommon(tName("fsTotalRead", member), "GB", "value", tDesc("descDiskTotalIo")),
+  fsTotalWrite: (member = "") => numCommon(tName("fsTotalWrite", member), "GB", "value", tDesc("descDiskTotalIo")),
+  zfsDiskPercent: (member = "") => percentCommon(tName("zfsDiskPercent", member), "value", tDesc("descPool")),
+  zfsDiskUsed: (member = "") => numCommon(tName("zfsDiskUsed", member), "GB", "value", tDesc("descPool")),
+  zfsDiskTotal: (member = "") => numCommon(tName("zfsDiskTotal", member), "GB", "value", tDesc("descPool")),
+  zfsReadSpeed: (member = "") => numCommon(tName("zfsReadSpeed", member), "MB/s", "value", tDesc("descPool")),
+  zfsWriteSpeed: (member = "") => numCommon(tName("zfsWriteSpeed", member), "MB/s", "value", tDesc("descPool")),
+  zfsHealth: (member = "") => zfsHealthCommon(member),
   // Beszel 0.20.0 — btrfs pools run through the same `z` map
-  zfsPoolType: () => ({ ...textCommon(tName("zfsPoolType"), "text", tDesc("descPoolType")), states: poolTypeStates() }),
-  zfsRaw: () => boolCommon(tName("zfsRaw"), "indicator", tDesc("descZfsRaw")),
-  containerStatus: () => textCommon(tName("status"), "text", tDesc("descContainerStatus")),
-  containerHealth: () => containerHealthCommon(),
-  containerCpu: () => percentCommon(tName("cpuUsage"), "value", tDesc("descCpuShareOfHost")),
-  containerMemory: () => numCommon(tName("containerMemory"), "MB", "value", tDesc("descContainerMemory")),
-  containerImage: () => textCommon(tName("containerImage"), "text", tDesc("descContainerImage")),
-  containerNetwork: () => numCommon(tName("containerNetwork"), "B/s", "value", tDesc("descContainerNetwork")),
-  containerUpdate: () => boolCommon(tName("containerUpdate"), "indicator", tDesc("descContainerUpdate")),
+  zfsPoolType: (member = "") => ({
+    ...textCommon(tName("zfsPoolType", member), "text", tDesc("descPoolType")),
+    states: poolTypeStates(),
+  }),
+  zfsRaw: (member = "") => boolCommon(tName("zfsRaw", member), "indicator", tDesc("descZfsRaw")),
+  containerStatus: (member = "") => textCommon(tName("containerStatus", member), "text", tDesc("descContainerStatus")),
+  containerHealth: (member = "") => containerHealthCommon(member),
+  containerCpu: (member = "") => percentCommon(tName("containerCpu", member), "value", tDesc("descCpuShareOfHost")),
+  containerMemory: (member = "") =>
+    numCommon(tName("containerMemory", member), "MB", "value", tDesc("descContainerMemory")),
+  containerImage: (member = "") => textCommon(tName("containerImage", member), "text", tDesc("descContainerImage")),
+  containerNetwork: (member = "") =>
+    numCommon(tName("containerNetwork", member), "B/s", "value", tDesc("descContainerNetwork")),
+  containerUpdate: (member = "") =>
+    boolCommon(tName("containerUpdate", member), "indicator", tDesc("descContainerUpdate")),
   // v0.17.0 — ZFS pool details (`zfs_pools`)
-  scrubState: () => ({
-    ...textCommon(tName("scrubState"), "info.status", tDesc("descScrubState")),
+  scrubState: (member = "") => ({
+    ...textCommon(tName("scrubState", member), "info.status", tDesc("descScrubState")),
     states: scrubStates(),
   }),
-  scrubProgress: () => textCommon(tName("scrubProgress"), "text", tDesc("descScrubProgress")),
-  scrubErrors: () => numCommon(tName("scrubErrors"), undefined, "value", tDesc("descScrubErrors")),
-  vdevState: () => ({ ...textCommon(tName("vdevState"), "info.status", tDesc("descVdevState")), states: vdevStates() }),
-  vdevRead: () => numCommon(tName("vdevRead"), undefined, "value", tDesc("descVdevErrors")),
-  vdevWrite: () => numCommon(tName("vdevWrite"), undefined, "value", tDesc("descVdevErrors")),
-  vdevChecksum: () => numCommon(tName("vdevChecksum"), undefined, "value", tDesc("descVdevErrors")),
-  datasetUsed: () => numCommon(tName("datasetUsed"), "GB", "value", tDesc("descDatasetUsed")),
-  datasetAvail: () => numCommon(tName("datasetAvail"), "GB", "value", tDesc("descDatasetAvail")),
-  datasetMount: () => textCommon(tName("datasetMount"), "text", tDesc("descDatasetMount")),
+  scrubProgress: (member = "") => textCommon(tName("scrubProgress", member), "text", tDesc("descScrubProgress")),
+  scrubErrors: (member = "") => numCommon(tName("scrubErrors", member), undefined, "value", tDesc("descScrubErrors")),
+  vdevState: (member = "") => ({
+    ...textCommon(tName("vdevState", member), "info.status", tDesc("descVdevState")),
+    states: vdevStates(),
+  }),
+  vdevRead: (member = "") => numCommon(tName("vdevRead", member), undefined, "value", tDesc("descVdevErrors")),
+  vdevWrite: (member = "") => numCommon(tName("vdevWrite", member), undefined, "value", tDesc("descVdevErrors")),
+  vdevChecksum: (member = "") => numCommon(tName("vdevChecksum", member), undefined, "value", tDesc("descVdevErrors")),
+  datasetUsed: (member = "") => numCommon(tName("datasetUsed", member), "GB", "value", tDesc("descDatasetUsed")),
+  datasetAvail: (member = "") => numCommon(tName("datasetAvail", member), "GB", "value", tDesc("descDatasetAvail")),
+  datasetMount: (member = "") => textCommon(tName("datasetMount", member), "text", tDesc("descDatasetMount")),
   // v0.17.0 — SMART devices (`smart_devices`)
-  smartState: () => ({
-    ...textCommon(tName("smartState"), "info.status", tDesc("descSmartState")),
+  smartState: (member = "") => ({
+    ...textCommon(tName("smartState", member), "info.status", tDesc("descSmartState")),
     states: smartStates(),
   }),
-  smartModel: () => textCommon(tName("smartModel"), "info.model", tDesc("descSmartModel")),
-  smartSerial: () => textCommon(tName("smartSerial"), "info.serial", tDesc("descSmartSerial")),
-  smartFirmware: () => textCommon(tName("smartFirmware"), "info.firmware", tDesc("descSmartFirmware")),
-  smartType: () => textCommon(tName("smartType"), "text", tDesc("descSmartType")),
-  smartTemp: () => numCommon(tName("smartTemp"), "°C", "value.temperature", tDesc("descSmartTemp")),
-  smartCapacity: () => numCommon(tName("smartCapacity"), "GB", "value", tDesc("descSmartCapacity")),
-  smartHours: () => numCommon(tName("smartHours"), "h", "time.span", tDesc("descSmartHours")),
-  smartCycles: () => numCommon(tName("smartCycles"), undefined, "value", tDesc("descSmartCycles")),
+  smartModel: (member = "") => textCommon(tName("smartModel", member), "info.model", tDesc("descSmartModel")),
+  smartSerial: (member = "") => textCommon(tName("smartSerial", member), "info.serial", tDesc("descSmartSerial")),
+  smartFirmware: (member = "") =>
+    textCommon(tName("smartFirmware", member), "info.firmware", tDesc("descSmartFirmware")),
+  smartType: (member = "") => textCommon(tName("smartType", member), "text", tDesc("descSmartType")),
+  smartTemp: (member = "") => numCommon(tName("smartTemp", member), "°C", "value.temperature", tDesc("descSmartTemp")),
+  smartCapacity: (member = "") => numCommon(tName("smartCapacity", member), "GB", "value", tDesc("descSmartCapacity")),
+  smartHours: (member = "") => numCommon(tName("smartHours", member), "h", "time.span", tDesc("descSmartHours")),
+  smartCycles: (member = "") => numCommon(tName("smartCycles", member), undefined, "value", tDesc("descSmartCycles")),
   // v0.17.0 — systemd units (`systemd_services`)
-  serviceState: () => ({
-    ...textCommon(tName("serviceState"), "info.status", tDesc("descServiceState")),
+  serviceState: (member = "") => ({
+    ...textCommon(tName("serviceState", member), "info.status", tDesc("descServiceState")),
     states: serviceStates(),
   }),
-  serviceSub: () => ({
-    ...textCommon(tName("serviceSub"), "info.status", tDesc("descServiceSub")),
+  serviceSub: (member = "") => ({
+    ...textCommon(tName("serviceSub", member), "info.status", tDesc("descServiceSub")),
     states: serviceSubStates(),
   }),
-  serviceCpu: () => percentCommon(tName("serviceCpu"), "value", tDesc("descServiceCpu")),
-  serviceCpuPeak: () => percentCommon(tName("serviceCpuPeak"), "value", tDesc("descServicePeak")),
-  serviceMem: () => numCommon(tName("serviceMem"), "MB", "value", tDesc("descServiceMemory")),
-  serviceMemPeak: () => numCommon(tName("serviceMemPeak"), "MB", "value", tDesc("descServicePeak")),
+  serviceCpu: (member = "") => percentCommon(tName("serviceCpu", member), "value", tDesc("descServiceCpu")),
+  serviceCpuPeak: (member = "") => percentCommon(tName("serviceCpuPeak", member), "value", tDesc("descServicePeak")),
+  serviceMem: (member = "") => numCommon(tName("serviceMem", member), "MB", "value", tDesc("descServiceMemory")),
+  serviceMemPeak: (member = "") => numCommon(tName("serviceMemPeak", member), "MB", "value", tDesc("descServicePeak")),
   // v0.19.0 — network monitors (`network_monitors`, Beszel 0.20.0)
-  monitorProtocol: () => ({
-    ...textCommon(tName("monitorProtocol"), "text", tDesc("descMonitorProtocol")),
+  monitorProtocol: (member = "") => ({
+    ...textCommon(tName("monitorProtocol", member), "text", tDesc("descMonitorProtocol")),
     states: monitorProtocolStates(),
   }),
-  monitorTarget: () => textCommon(tName("monitorTarget"), "text", tDesc("descMonitorTarget")),
-  monitorPort: () => numCommon(tName("monitorPort"), undefined, "value", tDesc("descMonitorPort")),
-  monitorInterval: () => numCommon(tName("monitorInterval"), "s", "value.interval", tDesc("descMonitorInterval")),
-  monitorEnabled: () => boolCommon(tName("monitorEnabled"), "indicator", tDesc("descMonitorEnabled")),
-  monitorResponse: () => numCommon(tName("monitorResponse"), "ms", "time.span", tDesc("descMonitorResponse")),
-  monitorResponseAvg: () => numCommon(tName("monitorResponseAvg"), "ms", "time.span", tDesc("descMonitorResponseHour")),
-  monitorResponseMin: () => numCommon(tName("monitorResponseMin"), "ms", "time.span", tDesc("descMonitorResponseHour")),
-  monitorResponseMax: () => numCommon(tName("monitorResponseMax"), "ms", "time.span", tDesc("descMonitorResponseHour")),
-  monitorLoss: () => percentCommon(tName("monitorLoss"), "value", tDesc("descMonitorLoss")),
-  monitorLastProbeLoss: () => percentCommon(tName("monitorLastProbeLoss"), "value", tDesc("descMonitorLastProbeLoss")),
-  monitorLastProbe: () => numCommon(tName("monitorLastProbe"), undefined, "date", tDesc("descMonitorLastProbe")),
-  monitorLastUpdate: () => numCommon(tName("monitorLastUpdate"), undefined, "date", tDesc("descMonitorLastUpdate")),
+  monitorTarget: (member = "") => textCommon(tName("monitorTarget", member), "text", tDesc("descMonitorTarget")),
+  monitorPort: (member = "") => numCommon(tName("monitorPort", member), undefined, "value", tDesc("descMonitorPort")),
+  monitorInterval: (member = "") =>
+    numCommon(tName("monitorInterval", member), "s", "value.interval", tDesc("descMonitorInterval")),
+  monitorEnabled: (member = "") =>
+    boolCommon(tName("monitorEnabled", member), "indicator", tDesc("descMonitorEnabled")),
+  monitorResponse: (member = "") =>
+    numCommon(tName("monitorResponse", member), "ms", "time.span", tDesc("descMonitorResponse")),
+  monitorResponseAvg: (member = "") =>
+    numCommon(tName("monitorResponseAvg", member), "ms", "time.span", tDesc("descMonitorResponseHour")),
+  monitorResponseMin: (member = "") =>
+    numCommon(tName("monitorResponseMin", member), "ms", "time.span", tDesc("descMonitorResponseHour")),
+  monitorResponseMax: (member = "") =>
+    numCommon(tName("monitorResponseMax", member), "ms", "time.span", tDesc("descMonitorResponseHour")),
+  monitorLoss: (member = "") => percentCommon(tName("monitorLoss", member), "value", tDesc("descMonitorLoss")),
+  monitorLastProbeLoss: (member = "") =>
+    percentCommon(tName("monitorLastProbeLoss", member), "value", tDesc("descMonitorLastProbeLoss")),
+  monitorLastProbe: (member = "") =>
+    numCommon(tName("monitorLastProbe", member), undefined, "date", tDesc("descMonitorLastProbe")),
+  monitorLastUpdate: (member = "") =>
+    numCommon(tName("monitorLastUpdate", member), undefined, "date", tDesc("descMonitorLastUpdate")),
 } satisfies Record<string, (arg?: string) => ioBroker.StateCommon>;
 
 /**
@@ -932,7 +962,7 @@ export const DYNAMIC_LEAF_PATTERNS: { id: DynamicLeafId; match: RegExp }[] = [
  * The one place either path resolves a dynamic leaf's `common`.
  *
  * @param id Leaf id.
- * @param arg Optional argument for the factory (the per-core index).
+ * @param arg What the name carries: the member's name, or the index of a CPU core.
  */
 export function leafCommon(id: DynamicLeafId, arg?: string): ioBroker.StateCommon {
   return LEAF_COMMONS[id](arg);
