@@ -367,9 +367,9 @@ async function previousNative() {
  * Round 189 (R189-32): a move runs through the fleet master src/lib/datapoint-move.ts (`moveDatapoints`, and
  * `resumeMoves` in the start) — the upgrade suite checks the series under the old id and the value with its ack, ts, lc
  * and q.
- * beszel: 0.19.0 has every datapoint under its id of today.
+ * beszel: 0.19.0 called the fleet summary "all up" — every other id is the one of today.
  */
-const MOVES = {};
+const MOVES = { "beszel.0.info.systemsAllUp": "beszel.0.info.systemsAllOnline" };
 
 /**
  * Round 87: adapter-specific like FIXTURE_NATIVE — the states that show an outage of EVERY counterpart, each with the
@@ -378,7 +378,7 @@ const MOVES = {};
  * FIXTURE_NATIVE: the outage holds for several of them. Round 96: these are the ONLY states whose value may change while
  * the counterpart is gone — every state that shows the outage belongs here (each device's reachability, a rollup such as
  * `devicesOnline`, a cloud flag); every other value stays as it was.
- * beszel: the connection, the sum, and each system that is up. `info.systemsAllUp` is false all the time — the fixture
+ * beszel: the connection, the sum, and each system that is up. `info.systemsAllOnline` is false all the time — the fixture
  * has systems that are down.
  */
 /** @type {Record<string, unknown>} */

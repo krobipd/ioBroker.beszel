@@ -36,6 +36,7 @@ vi.mock("@iobroker/adapter-core", () => {
     public sendTo = vi.fn();
     public extendForeignObjectAsync = vi.fn(async () => {});
     public getForeignObjectAsync = vi.fn(() => Promise.resolve(null));
+    public getObjectListAsync = vi.fn(() => Promise.resolve({ rows: [] }));
     // The real one never returns; the start ends right behind it, so nothing may follow.
     public terminate = vi.fn();
     public registerNotification = vi.fn(async () => {});
@@ -686,7 +687,7 @@ describe("BeszelAdapter shutdown while a poll is in flight", () => {
     // Only the final writes of the stop itself, each once — nothing of the poll's error path.
     expect(i.setStateChangedAsync.mock.calls.map(call => call[0] as string).sort()).toEqual([
       "info.connection",
-      "info.systemsAllUp",
+      "info.systemsAllOnline",
       "info.systemsOnline",
       "systems.server_a.info.online",
       "systems.server_a.info.status",
@@ -879,7 +880,7 @@ describe("BeszelAdapter poll — happy path", () => {
     await i.poll();
     expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsTotal", { val: 3, ack: true });
     expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsOnline", { val: 2, ack: true });
-    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllUp", { val: false, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllOnline", { val: false, ack: true });
   });
 
   it("DP4: allUp is true only when every system reports up", async () => {
@@ -887,7 +888,7 @@ describe("BeszelAdapter poll — happy path", () => {
     const i = internalOf(adapter);
     client.getSystems.mockResolvedValue([makeSystem(), makeSystem({ id: "sys002", name: "Server B" })]);
     await i.poll();
-    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllUp", { val: true, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllOnline", { val: true, ack: true });
   });
 
   it("v0.11.0: reports the datapoints a poll created and removed", async () => {
@@ -935,7 +936,7 @@ describe("BeszelAdapter poll — happy path", () => {
     const byId = new Map(manifest.instanceObjects.map(o => [o._id, o]));
     expect(byId.get("info.systemsTotal")?.common).toMatchObject({ type: "number", role: "value", def: 0 });
     expect(byId.get("info.systemsOnline")?.common).toMatchObject({ type: "number", role: "value", def: 0 });
-    expect(byId.get("info.systemsAllUp")?.common).toMatchObject({ type: "boolean", role: "indicator", def: false });
+    expect(byId.get("info.systemsAllOnline")?.common).toMatchObject({ type: "boolean", role: "indicator", def: false });
   });
 
   it("every manifest object is refreshed at runtime, so an existing tree gets the new texts", async () => {
@@ -1690,7 +1691,7 @@ describe("BeszelAdapter stale online indicators", () => {
     await i.poll();
 
     expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsOnline", { val: 0, ack: true });
-    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllUp", { val: false, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllOnline", { val: false, ack: true });
   });
 
   it("writes the rollup offline values on a failed FIRST poll too — the states exist from the install on", async () => {
@@ -1703,7 +1704,7 @@ describe("BeszelAdapter stale online indicators", () => {
     await i.onReady();
 
     expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsOnline", { val: 0, ack: true });
-    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllUp", { val: false, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllOnline", { val: false, ack: true });
   });
 
   it("says 'unknown' in info.status instead of claiming one of the Hub's four values", async () => {
@@ -1825,7 +1826,9 @@ describe("BeszelAdapter clears the stopInstance flag it used to ship with", () =
   it("writes nothing on a fresh install that never had the entry", async () => {
     const { adapter } = setup();
     const i = internalOf(adapter);
-    i.getForeignObjectAsync.mockResolvedValue({ common: { name: "beszel" } });
+    i.getForeignObjectAsync.mockImplementation((id: string) =>
+      Promise.resolve(id === "system.adapter.beszel.0" ? { common: { name: "beszel" } } : null),
+    );
 
     await i.onReady();
 
@@ -1853,7 +1856,7 @@ describe("BeszelAdapter clears the stopInstance flag it used to ship with", () =
     await vi.waitFor(() => expect(callback).toHaveBeenCalledTimes(1));
 
     expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsOnline", { val: 0, ack: true });
-    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllUp", { val: false, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllOnline", { val: false, ack: true });
   });
 });
 

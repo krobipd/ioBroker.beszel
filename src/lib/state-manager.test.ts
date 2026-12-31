@@ -4959,13 +4959,13 @@ describe("markAllOffline / knownSystemIds", () => {
     const { objects, states } = adapter;
     const sm = new StateManager(adapter as never);
     objects.set("info.systemsOnline", { type: "state", common: {}, native: {} });
-    objects.set("info.systemsAllUp", { type: "state", common: {}, native: {} });
+    objects.set("info.systemsAllOnline", { type: "state", common: {}, native: {} });
     await sm.snapshotExistingStates();
 
     await sm.markAllOffline();
 
     expect(states.get("info.systemsOnline")).toEqual({ val: 0, ack: true });
-    expect(states.get("info.systemsAllUp")).toEqual({ val: false, ack: true });
+    expect(states.get("info.systemsAllOnline")).toEqual({ val: false, ack: true });
     // systemsTotal stays: the last known count is still the best estimate.
     expect(states.has("info.systemsTotal")).toBe(false);
   });

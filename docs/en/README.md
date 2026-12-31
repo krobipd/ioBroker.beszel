@@ -57,7 +57,7 @@ beszel.0.
 ├── info.connection      is the Hub reachable
 ├── info.systemsTotal    systems registered on the Hub
 ├── info.systemsOnline   of those, how many report "up"
-├── info.systemsAllUp    true while all of them do
+├── info.systemsAllOnline true while all of them do
 └── systems.<name>.      one device per monitored system
 ```
 
@@ -114,3 +114,7 @@ An update reapplies names and descriptions to the datapoints you already have, s
 wording and new translations reach existing installations, not just fresh ones. The consequence
 is that a datapoint you renamed yourself in the admin gets the adapter's name back on the next
 start.
+
+With 0.20.0 one datapoint gets a new ID: `info.systemsAllUp` becomes `info.systemsAllOnline`. Its
+value, recording, rooms, functions and aliases move along by themselves; scripts and views keep the
+old ID until you change it. If you record with the sql adapter, restart it once after the update.

@@ -1,0 +1,157 @@
+/**
+ * The datapoints a release renamed, through the real start: the tree of the version before goes in, js-controller has
+ * made the new object from the manifest already, and what the user attached has to hang on the new id afterwards.
+ */
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { vi } from "vitest";
+
+const data = vi.hoisted(() => ({ dir: "" }));
+
+vi.mock("@iobroker/adapter-core", async () => {
+  const { FakeAdapter } = await import("./lib/adapter-fake.js");
+  class Adapter extends FakeAdapter {
+    public constructor() {
+      super({ namespace: "beszel.0" });
+    }
+  }
+  return {
+    Adapter,
+    getAbsoluteInstanceDataDir: () => data.dir,
+    I18n: {
+      init: () => Promise.resolve(),
+      getTranslatedObject: (key: string) => ({ en: key }),
+      translate: (key: string) => key,
+    },
+  };
+});
+
+import type { FakeAdapter } from "./lib/adapter-fake";
+import { BeszelAdapter } from "./main";
+
+type Tested = FakeAdapter & { onReady(): Promise<void>; makeClient: () => unknown };
+
+const OLD = "beszel.0.info.systemsAllUp";
+const NEW = "beszel.0.info.systemsAllOnline";
+/** js-controller's mark on a value it took from `common.def` (`STATE_QUALITY.SUBSTITUTE_INITIAL_VALUE`). */
+const DEFAULT_QUALITY = 0x20;
+
+const manifest = JSON.parse(readFileSync(join(__dirname, "../io-package.json"), "utf8")) as {
+  common: { messages: Array<{ text: Record<string, string> }> };
+  instanceObjects: Array<{ _id: string; type: string; common: Record<string, unknown>; native: object }>;
+};
+
+/** A Hub that lists nothing, so the start writes nothing over the values of a test. */
+function emptyHub(): unknown {
+  const none = (): Promise<never[]> => Promise.resolve([]);
+  return {
+    getSystems: none,
+    getContainers: none,
+    getZfsPoolDetails: none,
+    getSmartDevices: none,
+    getSystemdServices: none,
+    getNetworkMonitors: none,
+    getLatestStats: () => Promise.resolve(new Map()),
+    getLatestMonitorProbes: () => Promise.resolve(new Map()),
+    getSystemDetails: () => Promise.resolve(new Map()),
+    invalidateToken: () => {},
+    cancelAll: () => {},
+  };
+}
+
+/** An installation as js-controller leaves it right before the adapter of this version starts. */
+function installation(): Tested {
+  const adapter = new BeszelAdapter() as unknown as Tested;
+  Object.assign(adapter.config, { url: "http://192.168.1.5:8090", username: "a@b.c", password: "secret" });
+  adapter.makeClient = emptyHub;
+  for (const { _id, type, common, native } of manifest.instanceObjects) {
+    adapter.objects.set(`beszel.0.${_id}`, structuredClone({ type, common, native }));
+    if ("def" in common) {
+      adapter.states.set(`beszel.0.${_id}`, { val: common.def, ack: true, q: DEFAULT_QUALITY, ts: 9000, lc: 9000 });
+    }
+  }
+  return adapter;
+}
+
+/**
+ * The datapoint of the version before, with a recording, a room and an alias on it.
+ *
+ * @param adapter the installation it stands in
+ */
+function addRetired(adapter: Tested): void {
+  adapter.objects.set(OLD, {
+    type: "state",
+    common: {
+      name: "All systems online",
+      type: "boolean",
+      role: "indicator",
+      read: true,
+      write: false,
+      def: false,
+      custom: { "history.0": { enabled: true, retention: 0 } },
+    },
+    native: {},
+  });
+  adapter.states.set(OLD, { val: true, ack: true, q: 0, ts: 5000, lc: 4000 });
+  adapter.objects.set("enum.rooms.rack", { type: "enum", common: { name: "Rack", members: [OLD, "hue.0.lamp"] } });
+  adapter.objects.set("alias.0.servers", {
+    type: "state",
+    common: { name: "Servers", type: "boolean", role: "indicator", read: true, write: false, alias: { id: OLD } },
+    native: {},
+  });
+}
+
+beforeEach(() => {
+  data.dir = mkdtempSync(join(tmpdir(), "beszel-moves-"));
+});
+afterEach(() => {
+  rmSync(data.dir, { recursive: true, force: true });
+});
+
+describe("info.systemsAllUp becomes info.systemsAllOnline", () => {
+  it("takes everything the user attached to the object js-controller has made already", async () => {
+    const adapter = installation();
+    addRetired(adapter);
+
+    await adapter.onReady();
+
+    expect(adapter.objects.has(OLD)).toBe(false);
+    expect(adapter.states.has(OLD)).toBe(false);
+    const moved = adapter.objects.get(NEW) as { common: { custom?: Record<string, Record<string, unknown>> } };
+    expect(moved.common.custom?.["history.0"]).toMatchObject({ enabled: true, retention: 0, aliasId: OLD });
+    expect(adapter.objects.get("enum.rooms.rack")).toMatchObject({ common: { members: ["hue.0.lamp", NEW] } });
+    expect(adapter.objects.get("alias.0.servers")).toMatchObject({ common: { alias: { id: NEW } } });
+    expect(moved.common).toMatchObject({ name: { en: "systemsAllOnline" }, desc: { en: "descSystemsAllOnline" } });
+  });
+
+  it("completes a move the last process left unfinished", async () => {
+    const adapter = installation();
+    addRetired(adapter);
+    const old = adapter.objects.get(OLD) as { native: Record<string, unknown> };
+    old.native = { movingTo: NEW, movingFill: true };
+
+    await adapter.onReady();
+
+    expect(adapter.objects.has(OLD)).toBe(false);
+    expect(adapter.objects.get("enum.rooms.rack")).toMatchObject({ common: { members: ["hue.0.lamp", NEW] } });
+  });
+
+  it("leaves a fresh installation alone", async () => {
+    const adapter = installation();
+
+    await adapter.onReady();
+
+    expect(adapter.objects.has(OLD)).toBe(false);
+    expect(adapter.objects.has(NEW)).toBe(true);
+    expect(adapter.lines.filter(({ message }) => message.includes("Moved"))).toEqual([]);
+  });
+
+  it("is announced before the update, with the old and the new id", () => {
+    const texts = manifest.common.messages.map(({ text }) => Object.values(text));
+    expect(texts[0]).toHaveLength(11);
+    for (const text of texts[0]) {
+      expect(text).toContain(`${OLD} → ${NEW}`);
+    }
+  });
+});

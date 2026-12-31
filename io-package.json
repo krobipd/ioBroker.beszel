@@ -95,6 +95,116 @@
         "zh-cn": "内部整理。用户无感知变化。"
       }
     },
+    "messages": [
+      {
+        "condition": {
+          "operand": "and",
+          "rules": [
+            "oldVersion<0.20.0",
+            "newVersion>=0.20.0"
+          ]
+        },
+        "title": {
+          "en": "A datapoint gets a new ID",
+          "de": "Ein Datenpunkt bekommt eine neue ID",
+          "ru": "Одна точка данных получает новый ID",
+          "pt": "Um ponto de dados recebe um novo ID",
+          "nl": "Een datapunt krijgt een nieuwe ID",
+          "fr": "Un point de données change d’ID",
+          "it": "Un punto dati riceve un nuovo ID",
+          "es": "Un punto de datos recibe un nuevo ID",
+          "pl": "Jeden punkt danych otrzymuje nowe ID",
+          "uk": "Одна точка даних отримує новий ID",
+          "zh-cn": "一个数据点的 ID 发生变化"
+        },
+        "text": {
+          "en": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Update the old ID in scripts and VIS.",
+          "de": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Alte ID in Skripten und VIS anpassen.",
+          "ru": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Замените старый ID в скриптах и VIS.",
+          "pt": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Atualize o ID antigo em scripts e no VIS.",
+          "nl": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Pas de oude ID aan in scripts en VIS.",
+          "fr": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Adaptez l’ancien ID dans les scripts et VIS.",
+          "it": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Aggiorna il vecchio ID negli script e in VIS.",
+          "es": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Actualice el ID antiguo en scripts y VIS.",
+          "pl": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Zmień stare ID w skryptach i VIS.",
+          "uk": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline. Замініть старий ID у скриптах і VIS.",
+          "zh-cn": "beszel.0.info.systemsAllUp → beszel.0.info.systemsAllOnline。请在脚本和 VIS 中更新旧 ID。"
+        },
+        "link": "https://github.com/krobipd/ioBroker.beszel/blob/main/docs/en/README.md#updating",
+        "linkText": {
+          "en": "Details",
+          "de": "Details",
+          "ru": "Подробности",
+          "pt": "Detalhes",
+          "nl": "Details",
+          "fr": "Détails",
+          "it": "Dettagli",
+          "es": "Detalles",
+          "pl": "Szczegóły",
+          "uk": "Докладніше",
+          "zh-cn": "详情"
+        },
+        "level": "warn",
+        "buttons": [
+          "agree",
+          "cancel"
+        ]
+      },
+      {
+        "condition": {
+          "operand": "and",
+          "rules": [
+            "oldVersion<0.20.0",
+            "newVersion>=0.20.0"
+          ]
+        },
+        "title": {
+          "en": "Recording with sql: restart it once",
+          "de": "Aufzeichnung mit sql: einmal neu starten",
+          "ru": "Запись через sql: один перезапуск",
+          "pt": "Registo com sql: reiniciar uma vez",
+          "nl": "Registratie met sql: één keer herstarten",
+          "fr": "Enregistrement avec sql : redémarrer une fois",
+          "it": "Registrazione con sql: riavviare una volta",
+          "es": "Registro con sql: reiniciar una vez",
+          "pl": "Zapis przez sql: jeden restart",
+          "uk": "Запис через sql: один перезапуск",
+          "zh-cn": "使用 sql 记录：请重启一次"
+        },
+        "text": {
+          "en": "If you record with the sql adapter, restart it once after the update.",
+          "de": "Wer mit dem sql-Adapter aufzeichnet, startet ihn nach dem Update einmal neu.",
+          "ru": "Если вы ведёте запись через адаптер sql, перезапустите его один раз после обновления.",
+          "pt": "Se grava com o adaptador sql, reinicie-o uma vez após a atualização.",
+          "nl": "Als je met de sql-adapter registreert, herstart die dan één keer na de update.",
+          "fr": "Si vous enregistrez avec l’adaptateur sql, redémarrez-le une fois après la mise à jour.",
+          "it": "Se registri con l’adattatore sql, riavvialo una volta dopo l’aggiornamento.",
+          "es": "Si registras con el adaptador sql, reinícialo una vez después de la actualización.",
+          "pl": "Jeśli zapisujesz dane adapterem sql, uruchom go raz ponownie po aktualizacji.",
+          "uk": "Якщо ви ведете запис через адаптер sql, перезапустіть його один раз після оновлення.",
+          "zh-cn": "如果使用 sql 适配器记录数据，请在更新后将其重启一次。"
+        },
+        "link": "https://github.com/krobipd/ioBroker.beszel/blob/main/docs/en/README.md#updating",
+        "linkText": {
+          "en": "Details",
+          "de": "Details",
+          "ru": "Подробности",
+          "pt": "Detalhes",
+          "nl": "Details",
+          "fr": "Détails",
+          "it": "Dettagli",
+          "es": "Detalles",
+          "pl": "Szczegóły",
+          "uk": "Докладніше",
+          "zh-cn": "详情"
+        },
+        "level": "warn",
+        "buttons": [
+          "agree",
+          "cancel"
+        ]
+      }
+    ],
     "plugins": {
       "sentry": {
         "dsn": "https://66f27ceff38c1ce1e6cdcc3095ba06d3@o4511524771266560.ingest.de.sentry.io/4511524773560400"
@@ -317,7 +427,7 @@
       "native": {}
     },
     {
-      "_id": "info.systemsAllUp",
+      "_id": "info.systemsAllOnline",
       "type": "state",
       "common": {
         "name": {

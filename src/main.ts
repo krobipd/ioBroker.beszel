@@ -11,6 +11,7 @@ import {
   urlForLog,
   validateHubUrl,
 } from "./lib/coerce";
+import { moveDatapoints, resumeMoves } from "./lib/datapoint-move";
 import { errText } from "./lib/err-text";
 import { CallBudget, readHeldPlaces, writeHeldPlaces } from "./lib/call-budget";
 import { dispatchMessage, makeTestClientFactory } from "./lib/message-router";
@@ -35,6 +36,11 @@ import type {
  * SMART data even more rarely, so a per-poll read would be load without new data.
  */
 const DETAIL_REFRESH_MS = 15 * 60 * 1000;
+
+/** Datapoints a release renamed: their id so far → their id from now on (fleet helper `datapoint-move`). */
+const RENAMED_DATAPOINTS: Readonly<Record<string, string>> = {
+  "info.systemsAllUp": "info.systemsAllOnline",
+};
 
 /** Native keys earlier versions declared and this one dropped (fleet helper `native-key-migration`). */
 const NATIVE_KEY_MIGRATIONS: NativeKeyMigration[] = [
@@ -287,10 +293,23 @@ export class BeszelAdapter extends utils.Adapter {
     await this.extendObject("info.systemsOnline", {
       common: { name: tName("systemsOnline"), desc: tDesc("descSystemsOnline") },
     });
-    await this.extendObject("info.systemsAllUp", {
-      common: { name: tName("systemsAllUp"), desc: tDesc("descSystemsAllUp") },
+    await this.extendObject("info.systemsAllOnline", {
+      common: { name: tName("systemsAllOnline"), desc: tDesc("descSystemsAllOnline") },
     });
     await this.extendObject("systems", { common: { name: tName("channelSystems") } });
+  }
+
+  /**
+   * Take the datapoints a release renamed to their new id, with everything the user attached
+   * to them — value, recording, rooms, functions, aliases.
+   *
+   * js-controller has made the new object from the manifest before the adapter starts, so
+   * the move fills it: a plain move would find its target taken and leave the old one.
+   */
+  private async moveRenamedDatapoints(): Promise<void> {
+    for (const [from, to] of Object.entries(RENAMED_DATAPOINTS)) {
+      await moveDatapoints(this, `${this.namespace}.${from}`, `${this.namespace}.${to}`, errText, { fill: true });
+    }
   }
 
   /**
@@ -336,6 +355,11 @@ export class BeszelAdapter extends utils.Adapter {
       this.log.debug(
         `onReady: starting (url='${urlForLog(config.url)}', pollInterval=${JSON.stringify(config.pollInterval)}s, requestTimeout=${JSON.stringify(config.requestTimeout)}s)`,
       );
+
+      // Before the adapter reads its own tree: a move the last process left unfinished. Not a
+      // guarded step — when it throws, nobody knows which datapoint stands where.
+      await resumeMoves(this, errText, {});
+      await this.setupStep("moved datapoints", () => this.moveRenamedDatapoints());
 
       // Straight after the translations are loaded: an existing installation must pick
       // up corrected names/descriptions too, not just a fresh one.
@@ -476,7 +500,7 @@ export class BeszelAdapter extends utils.Adapter {
       // install on). systemsTotal stays: how many systems there are did not change just
       // because nobody is reading them.
       writes.push(this.setStateChangedAsync("info.systemsOnline", { val: 0, ack: true }));
-      writes.push(this.setStateChangedAsync("info.systemsAllUp", { val: false, ack: true }));
+      writes.push(this.setStateChangedAsync("info.systemsAllOnline", { val: false, ack: true }));
       await Promise.all(writes);
     } catch (err) {
       // v0.4.4 (I4): replace silent `// ignore` with a trace so shutdown
@@ -640,7 +664,7 @@ export class BeszelAdapter extends utils.Adapter {
   private async writeRollup(total: number, online: number): Promise<void> {
     await this.setStateChangedAsync("info.systemsTotal", { val: total, ack: true });
     await this.setStateChangedAsync("info.systemsOnline", { val: online, ack: true });
-    await this.setStateChangedAsync("info.systemsAllUp", { val: total > 0 && online === total, ack: true });
+    await this.setStateChangedAsync("info.systemsAllOnline", { val: total > 0 && online === total, ack: true });
   }
 
   /**
@@ -1200,7 +1224,7 @@ export class BeszelAdapter extends utils.Adapter {
     // Same claim one level up — the rollup states are instance objects, so they
     // exist even before the first successful poll.
     this.setStateSafe("info.systemsOnline", 0);
-    this.setStateSafe("info.systemsAllUp", false);
+    this.setStateSafe("info.systemsAllOnline", false);
   }
 }
 

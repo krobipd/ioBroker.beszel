@@ -73,7 +73,7 @@ describe("object inventory (test/objects.inventory.json)", () => {
   });
 
   it("carries the fleet summary and the instance channel from the manifest", () => {
-    for (const id of ["info", "info.connection", "info.systemsTotal", "info.systemsOnline", "info.systemsAllUp"]) {
+    for (const id of ["info", "info.connection", "info.systemsTotal", "info.systemsOnline", "info.systemsAllOnline"]) {
       expect(inventory[`${NS}${id}`], id).toBeDefined();
     }
   });

@@ -123,7 +123,7 @@ beszel.0.
 ├── info.connection                   — Connection status (bool)
 ├── info.systemsTotal                 — Systems registered on the Hub (number)
 ├── info.systemsOnline                — Systems currently reporting "up" (number)
-├── info.systemsAllUp                 — All systems up? (bool)
+├── info.systemsAllOnline             — All systems up? (bool)
 └── systems.
     └── {system_name}/                — Device (sanitized name)
         ├── info/                     — System info
@@ -320,6 +320,8 @@ beszel.0.
 - New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
+- Changed: `info.systemsAllUp` is now `info.systemsAllOnline` — its value, recording, rooms, functions and aliases move along; scripts and views need the new ID
+- Changed: if you record with the sql adapter, restart it once after the update
 - Changed: uptime, power-on hours, response times and disk wait times are marked as durations (role `time.span`)
 - Changed: requires js-controller 8.0.2 and admin 8.3.31
 

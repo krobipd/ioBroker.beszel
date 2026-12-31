@@ -57,8 +57,8 @@
     },
     "native": {}
   },
-  "beszel.0.info.systemsAllUp": {
-    "_id": "beszel.0.info.systemsAllUp",
+  "beszel.0.info.systemsAllOnline": {
+    "_id": "beszel.0.info.systemsAllOnline",
     "type": "state",
     "common": {
       "name": {

@@ -8,14 +8,14 @@
       "info.connection": "connectionStatus",
       "info.systemsTotal": "systemsTotal",
       "info.systemsOnline": "systemsOnline",
-      "info.systemsAllUp": "systemsAllUp",
+      "info.systemsAllOnline": "systemsAllOnline",
       "systems": "channelSystems"
     },
     "desc": {
       "info.connection": "descConnection",
       "info.systemsTotal": "descSystemsTotal",
       "info.systemsOnline": "descSystemsOnline",
-      "info.systemsAllUp": "descSystemsAllUp"
+      "info.systemsAllOnline": "descSystemsAllOnline"
     }
   },
   "deviceIds": {

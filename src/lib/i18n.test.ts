@@ -111,7 +111,7 @@ describe("i18n completeness", () => {
       "ifaceTotalDown",
       "systemsTotal",
       "systemsOnline",
-      "systemsAllUp",
+      "systemsAllOnline",
     ];
     const missing = inlineKeys.filter(k => !enKeys.includes(k));
     expect(missing, `inline keys missing from en.json: ${missing.join(", ")}`).toEqual([]);

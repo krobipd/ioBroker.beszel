@@ -619,8 +619,8 @@ export class StateManager {
     if (this.knownStateIds.has("info.systemsOnline")) {
       await this.adapter.setStateChangedAsync("info.systemsOnline", { val: 0, ack: true });
     }
-    if (this.knownStateIds.has("info.systemsAllUp")) {
-      await this.adapter.setStateChangedAsync("info.systemsAllUp", { val: false, ack: true });
+    if (this.knownStateIds.has("info.systemsAllOnline")) {
+      await this.adapter.setStateChangedAsync("info.systemsAllOnline", { val: false, ack: true });
     }
   }
 

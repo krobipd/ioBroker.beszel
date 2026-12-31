@@ -24,7 +24,7 @@ src/lib/message-router.ts       → onMessage-Dispatcher (default-Branch-Contrac
 src/lib/api-limits.json/.ts     → die Limits des Hubs, je mit Quelle
 src/lib/call-budget.ts          → Budget der Anfragen je Hub-Adresse (Design 68)
 src/lib/types.ts                → TypeScript Interfaces (API + Config)
-src/lib/{err-text,data-file,object-removal,start-failure,known-objects,native-key-migration,adapter-fake}.ts → Flotten-Bausteine (Kopien des Masters, nie hier ändern)
+src/lib/{datapoint-move,enum-carry,err-text,data-file,object-removal,start-failure,known-objects,native-key-migration,adapter-fake}.ts → Flotten-Bausteine (Kopien des Masters, nie hier ändern)
 ```
 
 ## Design-Entscheidungen
@@ -59,7 +59,7 @@ Konfigurierbare Metriken (global für alle Systeme), gruppiert in Kategorien (Sy
 21. **Beenden ist kein Fehler (v0.13.0)** — `onUnload` setzt als Erstes `unloaded = true`, bevor `cancelAll()` die laufenden Anfragen abbricht; bei gesetztem Flag endet `handlePollError` mit debug und `fetchContainersSafe` ohne Logzeile, und ein Poll, dessen Antworten erst nach dem Beenden eintreffen, verwirft sein Ergebnis (`if (this.unloaded) return` direkt nach `fetchCore`).
 22. **Offline-Markierung VOR den Konfig-Prüfungen (v0.13.0)** — `makeStateManager` + `snapshotExistingStates` + `markAllOffline` laufen in `onReady` direkt nach `info.connection=false`, also BEVOR fehlende Zugangsdaten (der Upgrade-Fall „einmal neu eingeben") oder eine ungültige URL den Start abbrechen.
 23. **IPv6-Adresse als Hub-URL (v0.13.0)** — `URL.hostname` liefert für `http://[fd00::1]:8090` den Wert `[fd00::1]` MIT Klammern; Nodes http-Client reicht ihn so an die Namensauflösung weiter → `getaddrinfo ENOTFOUND [fd00::1]` (gemessen an Node 22).
-24. **Flotten-Zusammenfassung als statische `instanceObjects` (v0.13.0, krobi: „bau das um")** — `info.systemsTotal`/`systemsOnline`/`systemsAllUp` stehen im Manifest (Namen aus `admin/i18n` über `sync-iopackage-from-i18n.py`; die Zuordnung der drei Schlüssel steht in `fleet.json` → `manifestI18n`) wie nut2s `info.upsTotal`-Trio.
+24. **Flotten-Zusammenfassung als statische `instanceObjects` (v0.13.0, krobi: „bau das um")** — `info.systemsTotal`/`systemsOnline`/`systemsAllOnline` stehen im Manifest (Namen aus `admin/i18n` über `sync-iopackage-from-i18n.py`; die Zuordnung der drei Schlüssel steht in `fleet.json` → `manifestI18n`) wie nut2s `info.upsTotal`-Trio. Bis 0.19.0 hieß der dritte `info.systemsAllUp`; `RENAMED_DATAPOINTS` in `main.ts` zieht ihn über `datapoint-move` mit `fill: true` um (js-controller hat das neue Objekt vor `onReady` schon angelegt), `resumeMoves` läuft davor ungeschützt.
 
 25. **Namen und Beschreibungen erreichen BESTEHENDE Anlagen (v0.14.0)** — js-controller legt die `instanceObjects` des Manifests nur an, wo sie FEHLEN; `ensureChannel` benutzte `setObjectNotExists`, und `createAndSetState` schonte per `preserve` den alten `common.name`.
 26. **Jeder Datenpunkt trägt eine Erklärung (`common.desc`)** — i18n-Schlüssel `desc…` in elf Sprachen, über `tDesc()` und das Pflichtfeld `descKey` der `MetricDef`, die `LEAF_COMMONS`-Tabelle und für vom Hub benannte Blätter `HUB_NAMED_LEAVES` verdrahtet.

@@ -61,7 +61,7 @@ beszel.0.
 ├── info.connection      ist der Hub erreichbar
 ├── info.systemsTotal    am Hub registrierte Systeme
 ├── info.systemsOnline   davon auf „up"
-├── info.systemsAllUp    wahr, solange alle auf „up" stehen
+├── info.systemsAllOnline wahr, solange alle auf „up" stehen
 └── systems.<name>.      ein Gerät je überwachtem System
 ```
 
@@ -120,3 +120,8 @@ Ein Update legt Namen und Beschreibungen erneut auf die bereits vorhandenen Date
 korrigierte Formulierungen und neue Übersetzungen auch bestehende Anlagen erreichen und nicht nur
 Neuinstallationen. Die Kehrseite: ein Datenpunkt, den Sie selbst in der Admin umbenannt haben,
 trägt beim nächsten Start wieder den Namen des Adapters.
+
+Mit 0.20.0 bekommt ein Datenpunkt eine neue ID: `info.systemsAllUp` heißt jetzt
+`info.systemsAllOnline`. Wert, Aufzeichnung, Räume, Funktionen und Aliase ziehen von selbst mit;
+Skripte und Ansichten behalten die alte ID, bis Sie sie dort ändern. Wer mit dem sql-Adapter
+aufzeichnet, startet ihn nach dem Update einmal neu.
