@@ -11,9 +11,10 @@ adapter's 64 × 64 grid.
 | `macos.svg`   | `apple`             | teenyicons — https://github.com/teenyicons/teenyicons                | MIT                   |
 | `windows.svg` | `windows`           | IconPark — https://github.com/bytedance/IconPark                     | Apache-2.0            |
 | `freebsd.svg` | `freebsd`           | Material Design Icons — https://github.com/Templarian/MaterialDesign | Apache-2.0            |
+| `openbsd.svg` | `OpenBsdIcon`       | Beszel — https://github.com/henrygd/beszel                           | MIT                   |
 | `server.svg`  | generic server rack | drawn for this adapter                                               | MIT (adapter license) |
 
-## MIT License (Phosphor Icons, teenyicons)
+## MIT License (Phosphor Icons, teenyicons, Beszel)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software
 and associated documentation files (the "Software"), to deal in the Software without
@@ -30,7 +31,7 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FO
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Copyright (c) 2023 Phosphor Icons · Copyright (c) 2020, Anja van Staden (teenyicons)
+Copyright (c) 2023 Phosphor Icons · Copyright (c) 2020, Anja van Staden (teenyicons) · Copyright (c) 2024 henrygd (Beszel)
 
 ## Apache License 2.0 (IconPark, Material Design Icons)
 

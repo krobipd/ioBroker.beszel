@@ -125,7 +125,7 @@ export interface SystemInfo {
 export interface SystemDetails {
   /** Host name */
   hostname?: string;
-  /** OS platform enum: 0=Linux, 1=Darwin (macOS), 2=Windows, 3=FreeBSD */
+  /** OS platform enum: 0=Linux, 1=Darwin (macOS), 2=Windows, 3=FreeBSD, 4=OpenBSD (Beszel 0.22.0) */
   os?: number;
   /** Full OS name, e.g. "Ubuntu 22.04" / "macOS 14.1" */
   os_name?: string;
@@ -184,12 +184,16 @@ export interface FsStats {
   /** disk used GB */
   du?: number;
   /**
-   * read MB/s. Beszel marks `r`/`w` "TODO: remove" (`system.go`, 0.20.0) in favour of the
-   * byte rates `rb`/`wb`, which it already sends; the agent still fills both today.
+   * Read MB/s — deprecated on the wire. A Hub >= 0.21.1 zeroes `r`/`w` on every record after
+   * back-filling `rb`/`wb` (`migrateDeprecatedFields`). Read only as a fallback for older Hubs.
    */
   r?: number;
   /** write MB/s (see `r`) */
   w?: number;
+  /** read bytes/s — the canonical rate; 0 beside a set `r` when an old agent reports to a Hub < 0.21.1 */
+  rb?: number;
+  /** write bytes/s (see `rb`) */
+  wb?: number;
   /** cumulative device read bytes (Beszel 0.19.0+, `omitzero`) */
   tr?: number;
   /** cumulative device write bytes (Beszel 0.19.0+, `omitzero`) */
@@ -252,6 +256,14 @@ export interface GPUData {
 export interface SystemStats {
   /** CPU usage % */
   cpu?: number;
+  /**
+   * Memory in bytes [total, used, buffers + cache, ZFS ARC] — the canonical field since Beszel
+   * 0.21.1 (`omitzero`); the Hub back-fills it for older agents. The GB fields below are
+   * deprecated there and are the fallback for an older Hub.
+   */
+  mem?: [number, number, number, number];
+  /** Swap in bytes [total, used] — canonical since Beszel 0.21.1, see `mem`; absent without swap. */
+  swap?: [number, number];
   /** RAM used GB */
   mu?: number;
   /** RAM total GB */

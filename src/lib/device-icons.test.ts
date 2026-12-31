@@ -49,9 +49,15 @@ describe("device icons (v0.18.0)", () => {
   });
 
   it("maps every Beszel OS enum value to its own file", () => {
-    expect(ICON_BY_OS).to.deep.equal({ 0: "linux.svg", 1: "macos.svg", 2: "windows.svg", 3: "freebsd.svg" });
+    expect(ICON_BY_OS).to.deep.equal({
+      0: "linux.svg",
+      1: "macos.svg",
+      2: "windows.svg",
+      3: "freebsd.svg",
+      4: "openbsd.svg",
+    });
     const uris = new Set(Object.keys(ICON_BY_OS).map(os => deviceIcon(Number(os))));
-    expect(uris.size, "four different pictograms").to.equal(4);
+    expect(uris.size, "five different pictograms").to.equal(5);
   });
 
   it("falls back to the generic server for an unknown OS value and for a system without details", () => {

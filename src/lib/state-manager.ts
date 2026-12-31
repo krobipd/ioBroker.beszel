@@ -17,6 +17,7 @@ import {
   channelName,
   leafCommon,
   bytesToMib,
+  fsRate,
   bytesToGib,
   usedPercent,
   DYNAMIC_CHANNEL_PATTERNS,
@@ -1651,12 +1652,12 @@ export class StateManager {
           await this.createAndSetState(
             `${sysId}.filesystems.${safeId}.read_speed`,
             leafCommon("fsReadSpeed"),
-            fsData.r ?? null,
+            fsRate(fsData.rb, fsData.r),
           );
           await this.createAndSetState(
             `${sysId}.filesystems.${safeId}.write_speed`,
             leafCommon("fsWriteSpeed"),
-            fsData.w ?? null,
+            fsRate(fsData.wb, fsData.w),
           );
           // Beszel 0.19.0: cumulative device counters per filesystem — a volume in GB,
           // gated on presence so an older Hub creates no empty state.

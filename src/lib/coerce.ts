@@ -382,7 +382,7 @@ function coerceFsStats(value: unknown): FsStats {
   // D4: all FsStats fields are plain finite numbers — loop like coerceSystemStats
   // rather than four copy-pasted blocks.
   const out: FsStats = {};
-  const NUMBER_FIELDS: (keyof FsStats)[] = ["d", "du", "r", "w", "tr", "tw"];
+  const NUMBER_FIELDS: (keyof FsStats)[] = ["d", "du", "r", "w", "rb", "wb", "tr", "tw"];
   for (const k of NUMBER_FIELDS) {
     const n = coerceFiniteNumber(obj[k]);
     if (n !== null) {
@@ -521,6 +521,16 @@ export function coerceSystemStats(value: unknown): SystemStats {
   const b = coerceNumberTuple(obj.b, 2);
   if (b) {
     s.b = [b[0], b[1]];
+  }
+  // Memory and swap in bytes since Beszel 0.21.1; absent on an older Hub, where the registry
+  // falls back to the GB fields.
+  const mem = coerceNumberTuple(obj.mem, 4);
+  if (mem) {
+    s.mem = [mem[0], mem[1], mem[2], mem[3]];
+  }
+  const swap = coerceNumberTuple(obj.swap, 2);
+  if (swap) {
+    s.swap = [swap[0], swap[1]];
   }
   const dio = coerceNumberTuple(obj.dio, 2);
   if (dio) {

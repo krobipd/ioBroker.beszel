@@ -19,7 +19,7 @@ level — fans, battery, containers, SMART, network monitors — are single swit
 | System info      | `info.hostname`, `info.os`, `info.os_name`, `info.kernel`, `info.cpu_model`, `info.arch`, `info.cores`, `info.threads`, `info.podman`, `info.agent_version` | read at start, for a new system and when one comes back up; the agent version with every poll |
 | Systemd Services | `info.services_total`, `info.services_failed`                                                                                                               | Linux with systemd only                                                                       |
 
-`info.os` is the platform family (`Linux`, `macOS`, `Windows`, `FreeBSD`); `info.os_name` is the
+`info.os` is the platform family (`Linux`, `macOS`, `Windows`, `FreeBSD`, `OpenBSD`); `info.os_name` is the
 distribution or release the agent reports next to it, for example `Ubuntu 24.04.1 LTS`.
 
 Uptime and agent version appear once a system has connected for the first time — a system that

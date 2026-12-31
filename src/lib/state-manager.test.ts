@@ -775,6 +775,29 @@ describe("StateManager", () => {
       expect(adapter.states.get("systems.my_server.memory.swap_total")?.val).to.equal(4.0);
     });
 
+    it("reads memory and swap from the byte fields once the GB fields are gone (Beszel 0.21.1+)", async () => {
+      const gib = 1024 ** 3;
+      const stats = {
+        ...testStats,
+        m: undefined,
+        mu: undefined,
+        mb: undefined,
+        mz: undefined,
+        s: undefined,
+        su: undefined,
+        mem: [32 * gib, 12 * gib, 6 * gib, 2 * gib] as [number, number, number, number],
+        swap: [8 * gib, 0] as [number, number],
+      };
+      await manager.updateSystem(testSystem, stats, [], allMetricsConfig());
+      const val = (id: string): unknown => adapter.states.get(`systems.my_server.memory.${id}`)?.val;
+      expect(val("total")).to.equal(32);
+      expect(val("used")).to.equal(12);
+      expect(val("buffers")).to.equal(6);
+      expect(val("zfs_arc")).to.equal(2);
+      expect(val("swap_total")).to.equal(8);
+      expect(val("swap_used")).to.equal(0);
+    });
+
     it("creates no swap datapoints on a machine without swap (s absent)", async () => {
       await manager.updateSystem(testSystem, { ...testStats, s: undefined, su: undefined }, [], allMetricsConfig());
       expect(adapter.objects.has("systems.my_server.memory.swap_used")).to.be.false;
@@ -1628,6 +1651,7 @@ describe("StateManager", () => {
         [1, "macOS"],
         [2, "Windows"],
         [3, "FreeBSD"],
+        [4, "OpenBSD"],
       ] as Array<[number, string]>) {
         const a = createMockAdapter();
         const m = new StateManager(a as never);
@@ -1676,6 +1700,27 @@ describe("StateManager", () => {
       expect(adapter.states.get("systems.my_server.filesystems.data.disk_percent")?.val).to.equal(40);
       expect(adapter.states.get("systems.my_server.filesystems.data.read_speed")?.val).to.equal(100);
       expect(adapter.states.get("systems.my_server.filesystems.data.write_speed")?.val).to.equal(50);
+    });
+
+    it("reads the byte rates a Hub >= 0.21.1 sends beside zeroed MB/s fields", async () => {
+      const stats = { ...testStats, efs: { "/data": { d: 1000, du: 400, r: 0, w: 0, rb: 5 * 1048576, wb: 1048576 } } };
+      await manager.updateSystem(testSystem, stats, [], allMetricsConfig());
+      expect(adapter.states.get("systems.my_server.filesystems.data.read_speed")?.val).to.equal(5);
+      expect(adapter.states.get("systems.my_server.filesystems.data.write_speed")?.val).to.equal(1);
+    });
+
+    it("shows 0 for an idle filesystem of a Hub that no longer sends the MB/s fields", async () => {
+      const stats = { ...testStats, efs: { "/data": { d: 1000, du: 400, rb: 0, wb: 0 } } };
+      await manager.updateSystem(testSystem, stats, [], allMetricsConfig());
+      expect(adapter.states.get("systems.my_server.filesystems.data.read_speed")?.val).to.equal(0);
+      expect(adapter.states.get("systems.my_server.filesystems.data.write_speed")?.val).to.equal(0);
+    });
+
+    it("keeps the MB/s fields of an old agent whose byte rates are 0", async () => {
+      const stats = { ...testStats, efs: { "/data": { d: 1000, du: 400, r: 3, w: 2, rb: 0, wb: 0 } } };
+      await manager.updateSystem(testSystem, stats, [], allMetricsConfig());
+      expect(adapter.states.get("systems.my_server.filesystems.data.read_speed")?.val).to.equal(3);
+      expect(adapter.states.get("systems.my_server.filesystems.data.write_speed")?.val).to.equal(2);
     });
 
     it("should compute filesystem percent correctly", async () => {

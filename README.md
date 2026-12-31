@@ -17,7 +17,7 @@ Connects to a [Beszel](https://github.com/henrygd/beszel) Hub and exposes server
 
 - Fetches metrics from all systems registered in your Beszel Hub
 - Per-system states: CPU, memory, disk, network, temperature, load average
-- Every system carries a pictogram of its operating system (Linux, macOS, Windows, FreeBSD) in the object tree, drawn to read in the light and the dark theme
+- Every system carries a pictogram of its operating system (Linux, macOS, Windows, FreeBSD, OpenBSD) in the object tree, drawn to read in the light and the dark theme
 - Optional detail: per-core CPU, disk I/O load, per-interface traffic, fan speeds, GPU details, hardware/OS info, Docker/Podman containers (incl. whether an image update is available), battery (incl. per-battery level), extra filesystems, CPU breakdown, systemd services, storage pools (ZFS and btrfs), SMART drive health, network monitors (ping/TCP/HTTP/DNS response times and loss)
 - Each option has a help text explaining the states it creates; detail options stay greyed out until their category is enabled
 - Configurable poll interval (10–300 seconds)
@@ -132,7 +132,7 @@ beszel.0.
         │   ├── uptime               — Uptime in seconds
         │   ├── agent_version *      — Beszel agent version
         │   ├── hostname *           — Host name (System info)
-        │   ├── os *                 — Operating system (Linux/macOS/Windows/FreeBSD)
+        │   ├── os *                 — Operating system (Linux/macOS/Windows/FreeBSD/OpenBSD)
         │   ├── os_name *            — OS version (e.g. "Ubuntu 22.04")
         │   ├── kernel *             — Kernel version
         │   ├── cpu_model *          — CPU model
@@ -314,8 +314,10 @@ beszel.0.
 - Fixed: a system renamed on the Hub keeps its datapoints with their history and settings — only its display name changes
 - Fixed: when the Hub refuses requests, the adapter waits as long as the Hub asks before it calls it again
 - Fixed: a start that fails is tried again by ioBroker instead of leaving an instance that runs but does nothing
+- Fixed: read and write speed of additional filesystems showed no activity with Beszel 0.21.1 and newer
 - New: two settings decide whether a datapoint with a recording is deleted, and whether its recorded data goes too
 - New: missing or invalid settings show up as a notification in the admin, and the instance waits until they are corrected
+- New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
 - Changed: requires js-controller 8.0.2 and admin 8.3.31

@@ -19,6 +19,7 @@ export const ICON_BY_OS: Readonly<Record<number, string>> = {
   1: "macos.svg",
   2: "windows.svg",
   3: "freebsd.svg",
+  4: "openbsd.svg",
 };
 
 /** Shown while the OS is not known: a pending system, or an enum value newer than this map. */

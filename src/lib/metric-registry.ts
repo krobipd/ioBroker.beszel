@@ -608,11 +608,58 @@ export function bytesToGib(v: number | undefined): number | null {
 }
 
 /**
+ * Read or write rate of an extra filesystem in MiB/s. The byte rate is the canonical field: a
+ * Hub >= 0.21.1 zeroes the old MB/s one. Only when the byte rate says nothing (absent or 0) does
+ * the old field count — an agent older than the byte rates behind an older Hub fills just that.
+ *
+ * @param bytes Byte rate (`rb`/`wb`).
+ * @param mb Deprecated MB/s rate (`r`/`w`).
+ */
+export function fsRate(bytes: number | undefined, mb: number | undefined): number | null {
+  return bytes ? bytesToMib(bytes) : (mb ?? bytesToMib(bytes));
+}
+
+/** Memory and swap of one record in GiB, whichever generation of fields the Hub sent. */
+export interface MemoryGib {
+  /** RAM total */
+  total: number | null;
+  /** RAM used */
+  used: number | null;
+  /** Buffers + cache */
+  cache: number | null;
+  /** ZFS ARC */
+  arc: number | null;
+  /** Swap total */
+  swapTotal: number | null;
+  /** Swap used */
+  swapUsed: number | null;
+}
+
+/**
+ * Memory and swap in GiB: the byte fields of Beszel >= 0.21.1 where the Hub sent them, else the
+ * deprecated GB fields. RAM and swap are judged apart — `swap` is absent on a host without swap.
+ *
+ * @param st Stats of the record, if any.
+ */
+export function memoryGib(st: SystemStats | undefined): MemoryGib {
+  const mem = st?.mem && st.mem[0] > 0 ? st.mem : undefined;
+  const swap = st?.swap && st.swap[0] > 0 ? st.swap : undefined;
+  return {
+    total: mem ? bytesToGib(mem[0]) : (st?.m ?? null),
+    used: mem ? bytesToGib(mem[1]) : (st?.mu ?? null),
+    cache: mem ? bytesToGib(mem[2]) : (st?.mb ?? null),
+    arc: mem ? bytesToGib(mem[3]) : (st?.mz ?? null),
+    swapTotal: swap ? bytesToGib(swap[0]) : (st?.s ?? null),
+    swapUsed: swap ? bytesToGib(swap[1]) : (st?.su ?? null),
+  };
+}
+
+/**
  * F2: map the numeric OS platform enum from system_details into a readable
  * label. Values verified against beszel v0.18.7 —
  * `internal/entities/system/system.go`.
  *
- * @param os Platform enum (0=Linux, 1=Darwin/macOS, 2=Windows, 3=FreeBSD).
+ * @param os Platform enum (0=Linux, 1=Darwin/macOS, 2=Windows, 3=FreeBSD, 4=OpenBSD).
  */
 export function osLabel(os: number | undefined): string | null {
   switch (os) {
@@ -624,6 +671,8 @@ export function osLabel(os: number | undefined): string | null {
       return "Windows";
     case 3:
       return "FreeBSD";
+    case 4:
+      return "OpenBSD";
     default:
       return os == null ? null : `Unknown (${os})`;
   }
@@ -918,7 +967,7 @@ export function buildMetricDefs(): MetricDef[] {
   // `omitzero` tuple may be judged by presence, a plain number only by its value.
   const hasSensors = (s: SystemStats | undefined): boolean => !!s?.t && Object.keys(s.t).length > 0;
   const hasBattery = (s: SystemStats | undefined, system: BeszelSystem): boolean => (s?.bat ?? system.info.bat) != null;
-  const hasSwap = (s: SystemStats | undefined): boolean => (s?.s ?? 0) > 0;
+  const hasSwap = (s: SystemStats | undefined): boolean => (memoryGib(s).swapTotal ?? 0) > 0;
   // The `systems` record keeps `info` from the last contact, so these exist for a system
   // that is down. A `pending` or `paused` system carries the Hub's all-zero `Info{}`
   // instead — those defs are `readsInfo` and frozen then (applyMetrics), so an uptime of 0
@@ -1192,7 +1241,7 @@ export function buildMetricDefs(): MetricDef[] {
       kind: "num",
       unit: "GB",
       available: hasStats,
-      extract: (_s, st) => st?.mu ?? null,
+      extract: (_s, st) => memoryGib(st).used,
     },
     {
       toggle: "metrics_memory",
@@ -1203,7 +1252,7 @@ export function buildMetricDefs(): MetricDef[] {
       kind: "num",
       unit: "GB",
       available: hasStats,
-      extract: (_s, st) => st?.m ?? null,
+      extract: (_s, st) => memoryGib(st).total,
     },
     {
       toggle: "metrics_memoryDetails",
@@ -1215,9 +1264,9 @@ export function buildMetricDefs(): MetricDef[] {
       unit: "GB",
       // `mb` has no omit tag and the agent fills it on every OS (`agent/system.go`) — a host
       // whose OS reports no buffers/cache sends 0, which is "none", not a reading.
-      available: st => (st?.mb ?? 0) > 0,
+      available: st => (memoryGib(st).cache ?? 0) > 0,
       goneWhenAbsent: "stats",
-      extract: (_s, st) => st?.mb ?? null,
+      extract: (_s, st) => memoryGib(st).cache,
     },
     {
       toggle: "metrics_memoryDetails",
@@ -1229,9 +1278,9 @@ export function buildMetricDefs(): MetricDef[] {
       unit: "GB",
       // `mz` is `omitempty`, which a Hub >= 0.19.0 sends as 0: a machine without ZFS has no
       // ARC → no datapoint.
-      available: st => (st?.mz ?? 0) > 0,
+      available: st => (memoryGib(st).arc ?? 0) > 0,
       goneWhenAbsent: "stats",
-      extract: (_s, st) => st?.mz ?? null,
+      extract: (_s, st) => memoryGib(st).arc,
     },
     {
       toggle: "metrics_swap",
@@ -1246,7 +1295,7 @@ export function buildMetricDefs(): MetricDef[] {
       // unused → `s` > 0, `su` absent or 0 → 0, the true reading.
       available: hasSwap,
       goneWhenAbsent: "stats",
-      extract: (_s, st) => st?.su ?? 0,
+      extract: (_s, st) => memoryGib(st).swapUsed ?? 0,
     },
     {
       toggle: "metrics_swap",
@@ -1258,7 +1307,7 @@ export function buildMetricDefs(): MetricDef[] {
       unit: "GB",
       available: hasSwap,
       goneWhenAbsent: "stats",
-      extract: (_s, st) => st?.s ?? null,
+      extract: (_s, st) => memoryGib(st).swapTotal,
     },
     {
       toggle: "metrics_disk",

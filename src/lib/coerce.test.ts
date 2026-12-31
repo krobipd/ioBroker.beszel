@@ -453,6 +453,21 @@ describe("coerce", () => {
       expect(s.efs?.data).to.deep.equal({ d: 10, du: 5, r: 1, w: 2, tr: 300, tw: 400 });
     });
 
+    it("coerces the byte rates of an extra filesystem (Beszel 0.21.1+)", () => {
+      const s = coerceSystemStats({ efs: { data: { d: 10, rb: 1048576, wb: 0 }, bad: { rb: "x", wb: NaN } } });
+      expect(s.efs?.data).to.deep.equal({ d: 10, rb: 1048576, wb: 0 });
+      expect(s.efs?.bad).to.deep.equal({});
+    });
+
+    it("coerces memory and swap in bytes (Beszel 0.21.1+), whole tuples only", () => {
+      const s = coerceSystemStats({ mem: [8, 4, 2, 1], swap: [16, 3] });
+      expect(s.mem).to.deep.equal([8, 4, 2, 1]);
+      expect(s.swap).to.deep.equal([16, 3]);
+      const bad = coerceSystemStats({ mem: [8, 4, NaN, 1], swap: [16] });
+      expect(bad.mem).to.be.undefined;
+      expect(bad.swap).to.be.undefined;
+    });
+
     it("coerces cpub breakdown array", () => {
       const s = coerceSystemStats({ cpub: [10, 5, 2, 1, 82] });
       expect(s.cpub).to.deep.equal([10, 5, 2, 1, 82]);

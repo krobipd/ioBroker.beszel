@@ -20,7 +20,7 @@ Schalter.
 | System info      | `info.hostname`, `info.os`, `info.os_name`, `info.kernel`, `info.cpu_model`, `info.arch`, `info.cores`, `info.threads`, `info.podman`, `info.agent_version` | gelesen beim Start, bei einem neuen System und wenn eines wieder online kommt; die Agent-Version bei jeder Abfrage |
 | Systemd Services | `info.services_total`, `info.services_failed`                                                                                                               | nur Linux mit systemd                                                                                              |
 
-`info.os` ist die Plattform-Familie (`Linux`, `macOS`, `Windows`, `FreeBSD`); `info.os_name` ist
+`info.os` ist die Plattform-Familie (`Linux`, `macOS`, `Windows`, `FreeBSD`, `OpenBSD`); `info.os_name` ist
 die Distribution oder Ausgabe, die der Agent daneben meldet, etwa `Ubuntu 24.04.1 LTS`.
 
 Uptime und Agent-Version erscheinen, sobald sich ein System zum ersten Mal verbunden hat — ein
