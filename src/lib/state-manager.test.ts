@@ -32,7 +32,9 @@ import {
   SERVICE_STATE_LABELS,
   SERVICE_SUB_LABELS,
   DYNAMIC_SUBCHANNEL_TOGGLES,
+  HUB_NAMED_LEAVES,
   LEAF_COMMONS,
+  type DynamicLeafId,
   leafCommon,
   METRIC_DEPENDENCIES,
 } from "./metric-registry";
@@ -2063,10 +2065,52 @@ describe("StateManager", () => {
       });
     });
 
-    it("a self-explanatory datapoint carries NO explanation", async () => {
-      // The same standard: an invented sentence is worse than none.
-      await manager.updateSystem(testSystem, testStats, [], allMetricsConfig());
-      expect(adapter.objects.get("systems.my_server.memory.used")?.common.desc).to.be.undefined;
+    it("every datapoint inside a dynamic group carries an explanation", () => {
+      // The scalar ones cannot lack it: `descKey` is a required field of the registry.
+      const mute = (Object.keys(LEAF_COMMONS) as DynamicLeafId[]).filter(id => !leafCommon(id, "0").desc);
+      expect(mute).to.deep.equal([]);
+    });
+
+    it("a sensor, a fan, a battery and a GPU engine carry their explanation next to the Hub's name", async () => {
+      const stats: SystemStats = {
+        ...testStats,
+        t: { coretemp: 40 },
+        f: { cpu_fan: 900 },
+        bats: { BAT0: 50 },
+        g: { 0: { n: "iGPU", u: 5, e: { "Render/3D": 5 } } },
+      };
+      const config = allMetricsConfig({
+        metrics_temperatureDetails: true,
+        metrics_fans: true,
+        metrics_battery: true,
+        metrics_gpu: true,
+        metrics_gpuDetails: true,
+      });
+      await manager.updateSystem(testSystem, stats, [], config);
+      const named = [...adapter.objects].filter(([id]) =>
+        Object.values(HUB_NAMED_LEAVES).some(leaf => leaf.match.test(id.replace("systems.my_server.", ""))),
+      );
+      expect(named.map(([, obj]) => (obj.common.desc as { en: string }).en).sort()).to.deep.equal([
+        "descBatteryOne",
+        "descFan",
+        "descGpuEngine",
+        "descSensor",
+      ]);
+    });
+
+    it("a sensor of a system without a reading gets its explanation and keeps its name", async () => {
+      const id = "systems.my_server.temperature.sensors.coretemp";
+      const config = allMetricsConfig({ metrics_temperatureDetails: true });
+      await manager.updateSystem(testSystem, { ...testStats, t: { coretemp: 40 } }, [], config);
+      delete (adapter.objects.get(id)!.common as { desc?: unknown }).desc;
+
+      const restarted = new StateManager(adapter as never);
+      await restarted.snapshotExistingStates();
+      await restarted.updateSystem({ ...testSystem, status: "down" }, undefined, [], config);
+      expect(adapter.objects.get(id)?.common).to.deep.include({
+        name: "coretemp",
+        desc: { en: "descSensor", de: "descSensor_de" },
+      });
     });
 
     it("the per-core label is a translation object, not a hard-coded string", async () => {

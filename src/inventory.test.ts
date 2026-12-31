@@ -24,11 +24,9 @@ import { buildMetricDefs } from "./lib/metric-registry";
  * systems that are down, paused, pending, up without a minute record or on an old agent. This test is the
  * adapter's side of the fleet contract (CLAUDE_TEMPLATES.md, Objekt-Inventar): every datapoint
  * the registry can create appears under the fully equipped system, every dynamic group has at
- * least one member, and every description that exists is a translation object. WHICH datapoints
- * carry a description is not this test's business (Design 27): the explained ones get their
- * `descKey` here in the code, every other one is declared with a reason in
- * `test/self-explaining.json`, and the fleet gate D08 (`check-object-inventory.py`) refuses an
- * inventory where a datapoint is neither. This test only proves the inventory is complete.
+ * least one member, and every description that exists is a translation object. That every
+ * datapoint carries one is judged by the fleet gate D08 (`check-object-inventory.py`) and by the
+ * registry's own tests. This test only proves the inventory is complete.
  */
 const NS = "beszel.0.";
 const FULL = `${NS}systems.homelab_server.`;

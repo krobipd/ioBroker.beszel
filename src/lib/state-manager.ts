@@ -22,6 +22,7 @@ import {
   DYNAMIC_CHANNEL_PATTERNS,
   DYNAMIC_CHANNEL_TOGGLES,
   DYNAMIC_LEAF_PATTERNS,
+  HUB_NAMED_LEAVES,
   DYNAMIC_SUBCHANNEL_TOGGLES,
   METRIC_DEPENDENCIES,
   systemStatusStates,
@@ -1405,6 +1406,12 @@ export class StateManager {
           break;
         }
       }
+      const hubNamed = Object.values(HUB_NAMED_LEAVES).find(entry => entry.match.test(rel));
+      if (hubNamed && !this.createdIds.has(id)) {
+        // Only the explanation: the name is the Hub's and comes with the next reading, which
+        // writes the whole object — so this must not mark the object as done.
+        await this.adapter.extendObject(id, { common: { desc: hubNamed.desc() } });
+      }
     }
   }
 
@@ -1428,7 +1435,7 @@ export class StateManager {
         async (safeSensor, sensor, temp) => {
           await this.createAndSetState(
             `${sysId}.temperature.sensors.${safeSensor}`,
-            numCommon(sanitizeDisplayName(sensor), "°C", "value.temperature"),
+            numCommon(sanitizeDisplayName(sensor), "°C", "value.temperature", HUB_NAMED_LEAVES.sensor.desc()),
             temp,
             API_NAMED,
           );
@@ -1452,7 +1459,7 @@ export class StateManager {
         async (safeFan, fan, rpm) => {
           await this.createAndSetState(
             `${sysId}.fans.${safeFan}`,
-            numCommon(sanitizeDisplayName(fan), "rpm"),
+            numCommon(sanitizeDisplayName(fan), "rpm", "value", HUB_NAMED_LEAVES.fan.desc()),
             rpm,
             API_NAMED,
           );
@@ -1478,7 +1485,7 @@ export class StateManager {
         async (safeBat, bat, percent) => {
           await this.createAndSetState(
             `${sysId}.battery.batteries.${safeBat}`,
-            percentCommon(sanitizeDisplayName(bat), "value.battery"),
+            percentCommon(sanitizeDisplayName(bat), "value.battery", HUB_NAMED_LEAVES.battery.desc()),
             clampPercent(percent),
             API_NAMED,
           );
@@ -1603,7 +1610,7 @@ export class StateManager {
                 // Engine name is vendor-defined → kept as-is.
                 await this.createAndSetState(
                   `${sysId}.gpu.${safeId}.engines.${safeEngine}`,
-                  percentCommon(sanitizeDisplayName(engine)),
+                  percentCommon(sanitizeDisplayName(engine), "value", HUB_NAMED_LEAVES.engine.desc()),
                   clampPercent(value),
                   API_NAMED,
                 );

@@ -33,12 +33,9 @@ export interface MetricDef {
   nameKey: I18nKey;
   /**
    * i18n key for the state's `common.desc` — one plain sentence explaining what the
-   * value means. Omitted where the name and unit already say everything: the fleet
-   * standard wants an empty desc rather than an invented one. Leaving it out is a
-   * DECISION, not a gap — the datapoint then needs its reason in
-   * `test/self-explaining.json`, or gate D08 blocks the next release.
+   * value means. Every datapoint has one.
    */
-  descKey?: I18nKey;
+  descKey: I18nKey;
   /** Which common shape to build. */
   kind: "percent" | "num" | "text" | "bool";
   /** Unit for numeric kinds. */
@@ -639,7 +636,7 @@ export function osLabel(os: number | undefined): string | null {
  */
 export function commonFor(def: MetricDef): ioBroker.StateCommon {
   const name = tName(def.nameKey);
-  const desc = def.descKey ? tDesc(def.descKey) : undefined;
+  const desc = tDesc(def.descKey);
   switch (def.kind) {
     case "percent":
       return percentCommon(name, def.role, desc);
@@ -679,37 +676,37 @@ export function commonFor(def: MetricDef): ioBroker.StateCommon {
  */
 export const LEAF_COMMONS = {
   /** @param arg Core index, from the id (`core7`) or the creation loop. */
-  cpuCore: (arg?: string) => percentCommon(tName("cpuCore", Number(arg ?? 0))),
-  ifaceUp: () => numCommon(tName("ifaceUp"), "MB/s"),
-  ifaceDown: () => numCommon(tName("ifaceDown"), "MB/s"),
+  cpuCore: (arg?: string) => percentCommon(tName("cpuCore", Number(arg ?? 0)), "value", tDesc("descCpuCore")),
+  ifaceUp: () => numCommon(tName("ifaceUp"), "MB/s", "value", tDesc("descIfaceSpeed")),
+  ifaceDown: () => numCommon(tName("ifaceDown"), "MB/s", "value", tDesc("descIfaceSpeed")),
   ifaceTotalUp: () => numCommon(tName("ifaceTotalUp"), "GB", "value", tDesc("descIfaceTotal")),
   ifaceTotalDown: () => numCommon(tName("ifaceTotalDown"), "GB", "value", tDesc("descIfaceTotal")),
-  gpuUsage: () => percentCommon(tName("gpuUsage")),
-  gpuMemoryUsed: () => numCommon(tName("gpuMemoryUsed"), "MB"),
-  gpuMemoryTotal: () => numCommon(tName("gpuMemoryTotal"), "MB"),
-  gpuPower: () => numCommon(tName("gpuPower"), "W", "value.power"),
+  gpuUsage: () => percentCommon(tName("gpuUsage"), "value", tDesc("descGpuUsage")),
+  gpuMemoryUsed: () => numCommon(tName("gpuMemoryUsed"), "MB", "value", tDesc("descGpuMemoryUsed")),
+  gpuMemoryTotal: () => numCommon(tName("gpuMemoryTotal"), "MB", "value", tDesc("descGpuMemoryTotal")),
+  gpuPower: () => numCommon(tName("gpuPower"), "W", "value.power", tDesc("descGpuPower")),
   gpuPowerPackage: () => numCommon(tName("gpuPowerPackage"), "W", "value.power", tDesc("descGpuPowerPackage")),
-  fsDiskPercent: () => percentCommon(tName("diskPercent")),
-  fsDiskUsed: () => numCommon(tName("diskUsed"), "GB"),
-  fsDiskTotal: () => numCommon(tName("diskTotal"), "GB"),
-  fsReadSpeed: () => numCommon(tName("readSpeed"), "MB/s"),
-  fsWriteSpeed: () => numCommon(tName("writeSpeed"), "MB/s"),
+  fsDiskPercent: () => percentCommon(tName("diskPercent"), "value", tDesc("descExtraFs")),
+  fsDiskUsed: () => numCommon(tName("diskUsed"), "GB", "value", tDesc("descExtraFs")),
+  fsDiskTotal: () => numCommon(tName("diskTotal"), "GB", "value", tDesc("descExtraFs")),
+  fsReadSpeed: () => numCommon(tName("readSpeed"), "MB/s", "value", tDesc("descExtraFs")),
+  fsWriteSpeed: () => numCommon(tName("writeSpeed"), "MB/s", "value", tDesc("descExtraFs")),
   fsTotalRead: () => numCommon(tName("diskTotalRead"), "GB", "value", tDesc("descDiskTotalIo")),
   fsTotalWrite: () => numCommon(tName("diskTotalWrite"), "GB", "value", tDesc("descDiskTotalIo")),
-  zfsDiskPercent: () => percentCommon(tName("diskPercent")),
-  zfsDiskUsed: () => numCommon(tName("diskUsed"), "GB"),
-  zfsDiskTotal: () => numCommon(tName("diskTotal"), "GB"),
-  zfsReadSpeed: () => numCommon(tName("readSpeed"), "MB/s"),
-  zfsWriteSpeed: () => numCommon(tName("writeSpeed"), "MB/s"),
+  zfsDiskPercent: () => percentCommon(tName("diskPercent"), "value", tDesc("descPool")),
+  zfsDiskUsed: () => numCommon(tName("diskUsed"), "GB", "value", tDesc("descPool")),
+  zfsDiskTotal: () => numCommon(tName("diskTotal"), "GB", "value", tDesc("descPool")),
+  zfsReadSpeed: () => numCommon(tName("readSpeed"), "MB/s", "value", tDesc("descPool")),
+  zfsWriteSpeed: () => numCommon(tName("writeSpeed"), "MB/s", "value", tDesc("descPool")),
   zfsHealth: () => zfsHealthCommon(),
   // Beszel 0.20.0 — btrfs pools run through the same `z` map
-  zfsPoolType: () => ({ ...textCommon(tName("zfsPoolType"), "text"), states: poolTypeStates() }),
+  zfsPoolType: () => ({ ...textCommon(tName("zfsPoolType"), "text", tDesc("descPoolType")), states: poolTypeStates() }),
   zfsRaw: () => boolCommon(tName("zfsRaw"), "indicator", tDesc("descZfsRaw")),
-  containerStatus: () => textCommon(tName("status")),
+  containerStatus: () => textCommon(tName("status"), "text", tDesc("descContainerStatus")),
   containerHealth: () => containerHealthCommon(),
   containerCpu: () => percentCommon(tName("cpuUsage"), "value", tDesc("descCpuShareOfHost")),
-  containerMemory: () => numCommon(tName("containerMemory"), "MB"),
-  containerImage: () => textCommon(tName("containerImage")),
+  containerMemory: () => numCommon(tName("containerMemory"), "MB", "value", tDesc("descContainerMemory")),
+  containerImage: () => textCommon(tName("containerImage"), "text", tDesc("descContainerImage")),
   containerNetwork: () => numCommon(tName("containerNetwork"), "B/s", "value", tDesc("descContainerNetwork")),
   containerUpdate: () => boolCommon(tName("containerUpdate"), "indicator", tDesc("descContainerUpdate")),
   // v0.17.0 — ZFS pool details (`zfs_pools`)
@@ -719,41 +716,47 @@ export const LEAF_COMMONS = {
   }),
   scrubProgress: () => textCommon(tName("scrubProgress"), "text", tDesc("descScrubProgress")),
   scrubErrors: () => numCommon(tName("scrubErrors"), undefined, "value", tDesc("descScrubErrors")),
-  vdevState: () => ({ ...textCommon(tName("vdevState"), "info.status"), states: vdevStates() }),
+  vdevState: () => ({ ...textCommon(tName("vdevState"), "info.status", tDesc("descVdevState")), states: vdevStates() }),
   vdevRead: () => numCommon(tName("vdevRead"), undefined, "value", tDesc("descVdevErrors")),
   vdevWrite: () => numCommon(tName("vdevWrite"), undefined, "value", tDesc("descVdevErrors")),
   vdevChecksum: () => numCommon(tName("vdevChecksum"), undefined, "value", tDesc("descVdevErrors")),
-  datasetUsed: () => numCommon(tName("datasetUsed"), "GB"),
-  datasetAvail: () => numCommon(tName("datasetAvail"), "GB"),
-  datasetMount: () => textCommon(tName("datasetMount"), "text"),
+  datasetUsed: () => numCommon(tName("datasetUsed"), "GB", "value", tDesc("descDatasetUsed")),
+  datasetAvail: () => numCommon(tName("datasetAvail"), "GB", "value", tDesc("descDatasetAvail")),
+  datasetMount: () => textCommon(tName("datasetMount"), "text", tDesc("descDatasetMount")),
   // v0.17.0 — SMART devices (`smart_devices`)
   smartState: () => ({
     ...textCommon(tName("smartState"), "info.status", tDesc("descSmartState")),
     states: smartStates(),
   }),
-  smartModel: () => textCommon(tName("smartModel"), "info.model"),
-  smartSerial: () => textCommon(tName("smartSerial"), "info.serial"),
-  smartFirmware: () => textCommon(tName("smartFirmware"), "info.firmware"),
-  smartType: () => textCommon(tName("smartType"), "text"),
-  smartTemp: () => numCommon(tName("smartTemp"), "°C", "value.temperature"),
-  smartCapacity: () => numCommon(tName("smartCapacity"), "GB"),
+  smartModel: () => textCommon(tName("smartModel"), "info.model", tDesc("descSmartModel")),
+  smartSerial: () => textCommon(tName("smartSerial"), "info.serial", tDesc("descSmartSerial")),
+  smartFirmware: () => textCommon(tName("smartFirmware"), "info.firmware", tDesc("descSmartFirmware")),
+  smartType: () => textCommon(tName("smartType"), "text", tDesc("descSmartType")),
+  smartTemp: () => numCommon(tName("smartTemp"), "°C", "value.temperature", tDesc("descSmartTemp")),
+  smartCapacity: () => numCommon(tName("smartCapacity"), "GB", "value", tDesc("descSmartCapacity")),
   smartHours: () => numCommon(tName("smartHours"), "h", "value", tDesc("descSmartHours")),
   smartCycles: () => numCommon(tName("smartCycles"), undefined, "value", tDesc("descSmartCycles")),
   // v0.17.0 — systemd units (`systemd_services`)
-  serviceState: () => ({ ...textCommon(tName("serviceState"), "info.status"), states: serviceStates() }),
+  serviceState: () => ({
+    ...textCommon(tName("serviceState"), "info.status", tDesc("descServiceState")),
+    states: serviceStates(),
+  }),
   serviceSub: () => ({
     ...textCommon(tName("serviceSub"), "info.status", tDesc("descServiceSub")),
     states: serviceSubStates(),
   }),
   serviceCpu: () => percentCommon(tName("serviceCpu"), "value", tDesc("descServiceCpu")),
   serviceCpuPeak: () => percentCommon(tName("serviceCpuPeak"), "value", tDesc("descServicePeak")),
-  serviceMem: () => numCommon(tName("serviceMem"), "MB"),
+  serviceMem: () => numCommon(tName("serviceMem"), "MB", "value", tDesc("descServiceMemory")),
   serviceMemPeak: () => numCommon(tName("serviceMemPeak"), "MB", "value", tDesc("descServicePeak")),
   // v0.19.0 — network monitors (`network_monitors`, Beszel 0.20.0)
-  monitorProtocol: () => ({ ...textCommon(tName("monitorProtocol"), "text"), states: monitorProtocolStates() }),
-  monitorTarget: () => textCommon(tName("monitorTarget"), "text"),
-  monitorPort: () => numCommon(tName("monitorPort")),
-  monitorInterval: () => numCommon(tName("monitorInterval"), "s", "value.interval"),
+  monitorProtocol: () => ({
+    ...textCommon(tName("monitorProtocol"), "text", tDesc("descMonitorProtocol")),
+    states: monitorProtocolStates(),
+  }),
+  monitorTarget: () => textCommon(tName("monitorTarget"), "text", tDesc("descMonitorTarget")),
+  monitorPort: () => numCommon(tName("monitorPort"), undefined, "value", tDesc("descMonitorPort")),
+  monitorInterval: () => numCommon(tName("monitorInterval"), "s", "value.interval", tDesc("descMonitorInterval")),
   monitorEnabled: () => boolCommon(tName("monitorEnabled"), "indicator", tDesc("descMonitorEnabled")),
   monitorResponse: () => numCommon(tName("monitorResponse"), "ms", "value", tDesc("descMonitorResponse")),
   monitorResponseAvg: () => numCommon(tName("monitorResponseAvg"), "ms", "value", tDesc("descMonitorResponseHour")),
@@ -764,6 +767,18 @@ export const LEAF_COMMONS = {
   monitorLastProbe: () => numCommon(tName("monitorLastProbe"), undefined, "date", tDesc("descMonitorLastProbe")),
   monitorLastUpdate: () => numCommon(tName("monitorLastUpdate"), undefined, "date", tDesc("descMonitorLastUpdate")),
 } satisfies Record<string, (arg?: string) => ioBroker.StateCommon>;
+
+/**
+ * The explanation of every datapoint the Hub names (sensor, fan, battery, GPU engine), by its
+ * place below the system. The name needs a reading, the explanation does not: a system
+ * without one still gets it from the refresh walk.
+ */
+export const HUB_NAMED_LEAVES = {
+  sensor: { match: /^temperature\.sensors\.[^.]+$/, desc: () => tDesc("descSensor") },
+  fan: { match: /^fans\.[^.]+$/, desc: () => tDesc("descFan") },
+  battery: { match: /^battery\.batteries\.[^.]+$/, desc: () => tDesc("descBatteryOne") },
+  engine: { match: /^gpu\.[^.]+\.engines\.[^.]+$/, desc: () => tDesc("descGpuEngine") },
+} satisfies Record<string, { match: RegExp; desc: () => LocalizedName }>;
 
 /** Id of a leaf in {@link LEAF_COMMONS} — a typo is a compile error at both call sites. */
 export type DynamicLeafId = keyof typeof LEAF_COMMONS;
@@ -919,6 +934,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.uptime",
       nameKey: "uptime",
+      descKey: "descUptime",
       kind: "num",
       unit: "s",
       available: hasUptime,
@@ -931,6 +947,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.agent_version",
       nameKey: "agentVersion",
+      descKey: "descAgentVersion",
       kind: "text",
       available: (_st, s) => s.info.v != null,
       goneWhenAbsent: "system",
@@ -946,6 +963,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.hostname",
       nameKey: "hostname",
+      descKey: "descHostname",
       kind: "text",
       role: "info.name",
       available: (_st, s) => s.details?.hostname != null,
@@ -956,6 +974,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.os",
       nameKey: "os",
+      descKey: "descOs",
       kind: "text",
       available: (_st, s) => s.details?.os != null,
       extract: s => osLabel(s.details?.os),
@@ -975,6 +994,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.kernel",
       nameKey: "kernel",
+      descKey: "descKernel",
       kind: "text",
       available: (_st, s) => s.details?.kernel != null,
       extract: s => s.details?.kernel ?? null,
@@ -984,6 +1004,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.cpu_model",
       nameKey: "cpuModel",
+      descKey: "descCpuModel",
       kind: "text",
       available: (_st, s) => s.details?.cpu != null,
       extract: s => s.details?.cpu ?? null,
@@ -993,6 +1014,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.arch",
       nameKey: "arch",
+      descKey: "descArch",
       kind: "text",
       available: (_st, s) => s.details?.arch != null,
       extract: s => s.details?.arch ?? null,
@@ -1002,6 +1024,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.cores",
       nameKey: "cores",
+      descKey: "descCores",
       kind: "num",
       available: (_st, s) => s.details?.cores != null,
       extract: s => s.details?.cores ?? null,
@@ -1011,6 +1034,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "info",
       id: "info.threads",
       nameKey: "threads",
+      descKey: "descThreads",
       kind: "num",
       available: (_st, s) => s.details?.threads != null,
       extract: s => s.details?.threads ?? null,
@@ -1094,6 +1118,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "cpu",
       id: "cpu.usage",
       nameKey: "cpuUsage",
+      descKey: "descCpuUsage",
       kind: "percent",
       available: hasStats,
       extract: (_s, st) => st?.cpu ?? null,
@@ -1103,6 +1128,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "cpu",
       id: "cpu.user",
       nameKey: "cpuUser",
+      descKey: "descCpuUser",
       kind: "percent",
       available: hasCpub,
       extract: (_s, st) => st?.cpub?.[0] ?? null,
@@ -1112,6 +1138,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "cpu",
       id: "cpu.system",
       nameKey: "cpuSystem",
+      descKey: "descCpuSystem",
       kind: "percent",
       available: hasCpub,
       extract: (_s, st) => st?.cpub?.[1] ?? null,
@@ -1141,6 +1168,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "cpu",
       id: "cpu.idle",
       nameKey: "cpuIdle",
+      descKey: "descCpuIdle",
       kind: "percent",
       available: hasCpub,
       extract: (_s, st) => st?.cpub?.[4] ?? null,
@@ -1150,6 +1178,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "memory",
       id: "memory.percent",
       nameKey: "memoryPercent",
+      descKey: "descMemoryUsed",
       kind: "percent",
       available: hasStats,
       extract: (_s, st) => st?.mp ?? null,
@@ -1159,6 +1188,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "memory",
       id: "memory.used",
       nameKey: "memoryUsed",
+      descKey: "descMemoryUsed",
       kind: "num",
       unit: "GB",
       available: hasStats,
@@ -1169,6 +1199,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "memory",
       id: "memory.total",
       nameKey: "memoryTotal",
+      descKey: "descMemoryTotal",
       kind: "num",
       unit: "GB",
       available: hasStats,
@@ -1207,6 +1238,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "memory",
       id: "memory.swap_used",
       nameKey: "swapUsed",
+      descKey: "descSwapUsed",
       kind: "num",
       unit: "GB",
       // `s`/`su` are `omitempty`: absent on a Hub < 0.19.0, 0 on a newer one — either way no
@@ -1221,6 +1253,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "memory",
       id: "memory.swap_total",
       nameKey: "swapTotal",
+      descKey: "descSwapTotal",
       kind: "num",
       unit: "GB",
       available: hasSwap,
@@ -1328,6 +1361,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "network",
       id: "network.sent",
       nameKey: "networkSent",
+      descKey: "descNetworkSum",
       kind: "num",
       unit: "MB/s",
       available: hasStats,
@@ -1341,6 +1375,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "network",
       id: "network.recv",
       nameKey: "networkReceived",
+      descKey: "descNetworkSum",
       kind: "num",
       unit: "MB/s",
       available: hasStats,
@@ -1379,6 +1414,7 @@ export function buildMetricDefs(): MetricDef[] {
       channel: "battery",
       id: "battery.percent",
       nameKey: "batteryPercent",
+      descKey: "descBatteryPercent",
       kind: "percent",
       role: "value.battery",
       // `bat` is an omitzero tuple: no battery → absent → no datapoint. Deliberate edge:

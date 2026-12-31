@@ -316,6 +316,7 @@ beszel.0.
 - Fixed: a start that fails is tried again by ioBroker instead of leaving an instance that runs but does nothing
 - New: two settings decide whether a datapoint with a recording is deleted, and whether its recorded data goes too
 - New: missing or invalid settings show up as a notification in the admin, and the instance waits until they are corrected
+- Improved: every datapoint explains in the object tree what its value means
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
 - Changed: requires js-controller 8.0.2 and admin 8.3.31
 
