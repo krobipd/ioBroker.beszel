@@ -1,3 +1,4 @@
+import type { CallBudget } from "./call-budget";
 import { BeszelClient, type BeszelClientLogger } from "./beszel-client";
 import { coerceObject, coerceTimeoutMs, normalizeHubUrl, validateHubUrl } from "./coerce";
 import { errText } from "./err-text";
@@ -64,12 +65,15 @@ export interface MessageRouterDeps {
  * @param logger Adapter debug logger to forward into the BeszelClient.
  * @param delay Adapter-managed delay (`this.delay.bind(this)`) so a 429 during
  *   checkConnection backs off and any in-flight wait is cancelled on unload.
+ * @param budget The instance's call budget — the test counts against the same limits as the poll.
  */
 export function makeTestClientFactory(
   logger: BeszelClientLogger,
   delay: (ms: number) => Promise<void>,
+  budget?: CallBudget,
 ): MessageRouterDeps["createTestClient"] {
-  return (url, username, password, timeoutMs) => new BeszelClient(url, username, password, timeoutMs, logger, delay);
+  return (url, username, password, timeoutMs) =>
+    new BeszelClient(url, username, password, timeoutMs, logger, delay, budget);
 }
 
 /**

@@ -24,5 +24,12 @@
   "pollIntervals": {
     "pollInterval": "s"
   },
+  "suites": {
+    "startStopsOnDefaults": {
+      "url": "The address of the user's Hub is empty in a new instance, and without it there is no Hub to read, so the start ends as a settings error.",
+      "username": "The e-mail of the user's Beszel login is empty in a new instance, and without it there is no Hub to read, so the start ends as a settings error.",
+      "password": "The password of the user's Beszel login is empty in a new instance, and without it there is no Hub to read, so the start ends as a settings error."
+    }
+  },
   "forumThread": "https://forum.iobroker.net/topic/84710/test-adapter-beszel-0.6"
 }

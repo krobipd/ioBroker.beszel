@@ -1,6 +1,9 @@
 import * as http from "node:http";
 import * as https from "node:https";
 import type { AddressInfo } from "node:net";
+import type { ApiCounterpart } from "./api-limits";
+import { API_COUNTERPARTS, HUB_API, HUB_SIGN_IN } from "./api-limits";
+import { CallBudget } from "./call-budget";
 import { BeszelClient, hostnameForRequest, portForRequest, tokenExpiryMs } from "./beszel-client";
 
 // ---------------------------------------------------------------------------
@@ -2522,5 +2525,93 @@ describe("BeszelClient — https transport", () => {
     );
     expect((err as NodeJS.ErrnoException).code).to.equal("DEPTH_ZERO_SELF_SIGNED_CERT");
     client.cancelAll();
+  });
+});
+
+describe("call budget", () => {
+  const timers = {
+    setTimeout: (cb: () => void, ms: number): ioBroker.Timeout => setTimeout(cb, ms) as unknown as ioBroker.Timeout,
+    clearTimeout: (t: ioBroker.Timeout | undefined): void => clearTimeout(t as unknown as NodeJS.Timeout),
+  };
+  /**
+   * The declaration with other numbers.
+   *
+   * @param signIn Logins and seconds
+   * @param api Requests and seconds
+   */
+  const limits = (signIn: [number, number], api: [number, number]): ApiCounterpart[] =>
+    API_COUNTERPARTS.map(c => {
+      const [max, seconds] = c.name === HUB_SIGN_IN ? signIn : api;
+      return { ...c, limits: [{ max, seconds, per: "host", source: "test" }] };
+    });
+
+  it("a login counts as a login and as a request, everything else as a request", async () => {
+    const mock = createMockServer();
+    const port = await mock.start();
+    try {
+      const budget = new CallBudget(timers);
+      const client = new BeszelClient(
+        `http://127.0.0.1:${port}`,
+        "admin",
+        "secret",
+        5000,
+        undefined,
+        undefined,
+        budget,
+      );
+      await client.getSystems();
+      expect(budget.handOver().map(h => [h.counterpart, h.lane, h.times.length])).toEqual([
+        [HUB_SIGN_IN, `127.0.0.1:${port}`, 1],
+        [HUB_API, `127.0.0.1:${port}`, 2],
+      ]);
+    } finally {
+      await mock.stop();
+    }
+  });
+
+  it("two clients of the instance share the windows, and a request waits until there is room", async () => {
+    const mock = createMockServer();
+    const port = await mock.start();
+    try {
+      const budget = new CallBudget(timers, limits([1, 0.3], [100, 1]));
+      const make = (): BeszelClient =>
+        new BeszelClient(`http://127.0.0.1:${port}`, "admin", "secret", 5000, undefined, undefined, budget);
+      const startedAt = Date.now();
+      await make().checkConnection();
+      const result = await make().checkConnection();
+      expect(result.success).toBe(true);
+      expect(Date.now() - startedAt).toBeGreaterThanOrEqual(295);
+    } finally {
+      await mock.stop();
+    }
+  });
+
+  it("a request that failed gives its place back after the window", async () => {
+    const budget = new CallBudget(timers, limits([1, 0.05], [1, 0.05]));
+    // port 1: refused at once
+    const client = new BeszelClient("http://127.0.0.1:1", "admin", "secret", 5000, undefined, undefined, budget);
+    for (let i = 0; i < 3; i++) {
+      await expect(client.getSystems()).rejects.toThrow();
+    }
+    await new Promise(resolve => setTimeout(resolve, 60));
+    expect(budget.handOver()).toEqual([]);
+  });
+
+  it("stopping ends the wait for a place, and nothing is sent any more", async () => {
+    const mock = createMockServer();
+    const port = await mock.start();
+    try {
+      const budget = new CallBudget(timers, limits([1, 60], [100, 60]));
+      const lane = `127.0.0.1:${port}`;
+      budget.settle(await budget.take([HUB_SIGN_IN], lane, new AbortController().signal), true);
+      const client = new BeszelClient(`http://${lane}`, "admin", "secret", 5000, undefined, undefined, budget);
+      const outcome = expect(client.getSystems()).rejects.toMatchObject({ code: "ABORTED" });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      client.cancelAll();
+      await outcome;
+      expect(mock.requestLog).toEqual([]);
+    } finally {
+      await mock.stop();
+    }
   });
 });

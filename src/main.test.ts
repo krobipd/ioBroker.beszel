@@ -1,6 +1,16 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { vi } from "vitest";
+
+/** The instance's data folder of every adapter in this file. */
+const data = vi.hoisted(() => ({ dir: "" }));
+beforeEach(() => {
+  data.dir = mkdtempSync(join(tmpdir(), "beszel-data-"));
+});
+afterEach(() => {
+  rmSync(data.dir, { recursive: true, force: true });
+});
 
 // Stub the adapter-core base so BeszelAdapter can be instantiated without the
 // ioBroker runtime. Methods main.ts uses are vi.fn / trivial impls; tests
@@ -33,6 +43,7 @@ vi.mock("@iobroker/adapter-core", () => {
   }
   return {
     Adapter,
+    getAbsoluteInstanceDataDir: () => data.dir,
     I18n: {
       init: vi.fn(async () => {}),
       getTranslatedObject: (k: string) => ({ en: k }),
@@ -41,6 +52,8 @@ vi.mock("@iobroker/adapter-core", () => {
   };
 });
 
+import { HUB_API, HUB_SIGN_IN } from "./lib/api-limits";
+import type { CallBudget } from "./lib/call-budget";
 import { BeszelAdapter } from "./main";
 import type { BeszelSystem, SystemDetails, SystemStats } from "./lib/types";
 
@@ -2062,5 +2075,34 @@ describe("BeszelAdapter — network monitors (v0.19.0)", () => {
     const { adapter, client } = setup({ metrics_networkMonitors: false });
     await internalOf(adapter).onReady();
     expect(client.getNetworkMonitors).not.toHaveBeenCalled();
+  });
+});
+
+describe("call budget across a restart", () => {
+  it("hands the places of the last minute to the next process", async () => {
+    const first = setup();
+    const budget = (first.adapter as unknown as { budget: CallBudget }).budget;
+    budget.settle(await budget.take([HUB_SIGN_IN, HUB_API], "hub:8090", new AbortController().signal), true);
+    await new Promise<void>(resolve => internalOf(first.adapter).onUnload(resolve));
+
+    const second = setup();
+    await internalOf(second.adapter).onReady();
+    const held = (second.adapter as unknown as { budget: CallBudget }).budget.handOver();
+    expect(held.map(h => [h.counterpart, h.lane, h.times.length])).toEqual([
+      [HUB_SIGN_IN, "hub:8090", 1],
+      [HUB_API, "hub:8090", 1],
+    ]);
+  });
+
+  it("a data folder that cannot be written does not keep the stop from finishing", async () => {
+    const { adapter } = setup();
+    const root = data.dir;
+    const file = join(root, "file");
+    writeFileSync(file, "");
+    data.dir = join(file, "below-a-file");
+    await new Promise<void>(resolve => internalOf(adapter).onUnload(resolve));
+    data.dir = root;
+    expect(internalOf(adapter).log.debug).toHaveBeenCalledWith(expect.stringMatching(/^call budget not kept: /));
+    expect(internalOf(adapter).setStateChangedAsync).toHaveBeenCalledWith("info.connection", { val: false, ack: true });
   });
 });

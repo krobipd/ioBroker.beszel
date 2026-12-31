@@ -1,0 +1,37 @@
+{
+  "counterparts": [
+    {
+      "name": "Beszel Hub sign-in",
+      "match": {
+        "network": "private",
+        "kind": "http",
+        "method": "POST",
+        "pathPattern": "^(?:/.*)?/api/collections/[^/]+/auth-with-password$"
+      },
+      "limits": [
+        {
+          "max": 10,
+          "seconds": 60,
+          "per": "host",
+          "source": "Beszel Hub 0.22.0, internal/migrations/1792483200_enable_request_limits.go: rule *:auth, 10 requests in 60 s per client address, answered with HTTP 429 beyond that; older Hubs ship no limit"
+        }
+      ]
+    },
+    {
+      "name": "Beszel Hub API",
+      "match": {
+        "network": "private",
+        "kind": "http",
+        "pathPattern": "^(?:/.*)?/api/.*$"
+      },
+      "limits": [
+        {
+          "max": 300,
+          "seconds": 10,
+          "per": "host",
+          "source": "PocketBase's default rule for /api/, 300 requests in 10 s per client address (core settings, pinned in Beszel 0.22.0 internal/hub/rate_limit_test.go); a Hub ships with it switched off, its admin can switch it on"
+        }
+      ]
+    }
+  ]
+}

@@ -161,6 +161,7 @@
     "loglevel": "info",
     "mode": "daemon",
     "messagebox": true,
+    "dataFolder": "beszel.%INSTANCE%",
     "type": "hardware",
     "compact": true,
     "connectionType": "local",

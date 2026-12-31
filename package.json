@@ -33,7 +33,8 @@
     "build",
     "io-package.json",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "src/lib/api-limits.json"
   ],
   "devDependencies": {
     "@alcalzone/release-script": "^5.2.1",

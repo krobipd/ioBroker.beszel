@@ -16,6 +16,8 @@ import {
   coerceSystemStatsRecord,
   sanitizeForLog,
 } from "./coerce";
+import { HUB_API, HUB_SIGN_IN } from "./api-limits";
+import type { CallBudget, CallPlace } from "./call-budget";
 import { errText } from "./err-text";
 import type {
   BeszelContainer,
@@ -203,6 +205,8 @@ export class BeszelClient {
    * @param timeoutMs Per-request HTTP timeout in milliseconds (default 15 000)
    * @param log Optional adapter logger for HTTP/auth/pagination trace (v0.4.4)
    * @param delay Injected delay function — adapter passes `this.delay.bind(this)` (auto-cancels on unload)
+   * @param budget The instance's call budget: no request goes out before it has its place in every
+   *   window `api-limits.json` declares. Without one (a bare unit-test client) nothing waits.
    */
   constructor(
     url: string,
@@ -211,6 +215,7 @@ export class BeszelClient {
     timeoutMs = DEFAULT_TIMEOUT_MS,
     log?: BeszelClientLogger,
     delay?: (ms: number) => Promise<void>,
+    private readonly budget?: CallBudget,
   ) {
     // The caller hands the normalised URL; trim + strip once more so a direct caller
     // cannot reintroduce the trailing-space failure.
@@ -661,8 +666,8 @@ export class BeszelClient {
 
   /**
    * Send one request, but never before a `Retry-After` of this Hub is over — whichever
-   * request was refused. A short pause is sat out here, a long one refuses the request, so
-   * a poll does not hang for minutes.
+   * request was refused — and never without its place in the call budget. A short pause is
+   * sat out here, a long one refuses the request, so a poll does not hang for minutes.
    *
    * @param method HTTP method
    * @param path Request path
@@ -671,23 +676,70 @@ export class BeszelClient {
    */
   private async send<T>(method: string, path: string, body: string | null, token: string | null): Promise<T> {
     let satOut: number | undefined;
-    // A second round only when another refusal moved the end in the meantime.
-    while (this.pauseLeftMs() > 0 && pausedUntil.get(this.hostKey) !== satOut) {
-      satOut = pausedUntil.get(this.hostKey);
-      const leftMs = this.pauseLeftMs();
-      if (leftMs > MAX_INLINE_PAUSE_MS) {
-        throw BeszelClient.coded(
-          new Error(`The Hub asked for a pause, ${Math.ceil(leftMs / 1000)} s are left`),
-          "RATE_LIMITED",
-        );
+    for (;;) {
+      // A second round only when another refusal moved the end in the meantime.
+      while (this.pauseLeftMs() > 0 && pausedUntil.get(this.hostKey) !== satOut) {
+        satOut = pausedUntil.get(this.hostKey);
+        const leftMs = this.pauseLeftMs();
+        if (leftMs > MAX_INLINE_PAUSE_MS) {
+          throw BeszelClient.coded(
+            new Error(`The Hub asked for a pause, ${Math.ceil(leftMs / 1000)} s are left`),
+            "RATE_LIMITED",
+          );
+        }
+        this.log?.debug(`request: ${path} waits ${leftMs}ms, the Hub asked for a pause (429)`);
+        await this.delay(leftMs + PAUSE_MARGIN_MS);
       }
-      this.log?.debug(`request: ${path} waits ${leftMs}ms, the Hub asked for a pause (429)`);
-      await this.delay(leftMs + PAUSE_MARGIN_MS);
+      const place = await this.takePlace(token === null);
+      try {
+        // The wait for the place may have been long enough for another request to be refused.
+        if (this.pauseLeftMs() === 0 || pausedUntil.get(this.hostKey) === satOut) {
+          return await this.requestOnce<T>(method, path, body, token, place);
+        }
+      } finally {
+        // Settled already when the request went out; this covers the ways it did not.
+        this.settlePlace(place, false);
+      }
     }
-    return this.requestOnce<T>(method, path, body, token);
   }
 
-  private requestOnce<T>(method: string, path: string, body: string | null, token: string | null): Promise<T> {
+  /**
+   * Wait for the request's place in the call budget. {@link cancelAll} ends the wait.
+   *
+   * @param signIn Whether the request is a login — the only one sent without a token.
+   */
+  private async takePlace(signIn: boolean): Promise<CallPlace | undefined> {
+    if (!this.budget || this.closed) {
+      return undefined;
+    }
+    const ctrl = new AbortController();
+    this.inflight.add(ctrl);
+    try {
+      return await this.budget.take(signIn ? [HUB_SIGN_IN, HUB_API] : [HUB_API], this.hostKey, ctrl.signal);
+    } catch (err) {
+      throw ctrl.signal.aborted ? BeszelClient.coded(new Error("Request aborted"), "ABORTED") : err;
+    } finally {
+      this.inflight.delete(ctrl);
+    }
+  }
+
+  /**
+   * @param place The request's place, none without a budget.
+   * @param answered Whether the Hub answered.
+   */
+  private settlePlace(place: CallPlace | undefined, answered: boolean): void {
+    if (place) {
+      this.budget?.settle(place, answered);
+    }
+  }
+
+  private requestOnce<T>(
+    method: string,
+    path: string,
+    body: string | null,
+    token: string | null,
+    place: CallPlace | undefined,
+  ): Promise<T> {
     // v0.4.4 (A0): start timestamp for elapsed-ms in success/timeout/error
     // log lines. 1 LOC, no behavior change.
     const startedAt = Date.now();
@@ -738,11 +790,14 @@ export class BeszelClient {
       // everything pending without waiting for the configured timeout.
       const ctrl = new AbortController();
       this.inflight.add(ctrl);
+      let answered = false;
       const cleanup = (): void => {
         this.inflight.delete(ctrl);
+        this.settlePlace(place, answered);
       };
 
       const req = transport.request(options, res => {
+        answered = true;
         const chunks: Buffer[] = [];
         let received = 0;
         res.on("error", err => {
@@ -872,6 +927,9 @@ export class BeszelClient {
         req.write(body);
       }
       req.end();
+      if (place) {
+        this.budget?.sent(place);
+      }
     });
   }
 }

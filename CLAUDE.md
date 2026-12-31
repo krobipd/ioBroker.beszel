@@ -21,8 +21,10 @@ src/lib/device-icons.ts         → OS → Piktogramm aus admin/icons/ als data:
 src/lib/i18n.ts                 → tName(key, ...args) + tDesc(key) über I18n.getTranslatedObject() (adapter-core I18n-Framework)
 admin/i18n/<lang>.json          → Single-Source-of-Truth für UI- + State-Translations, Namen, Beschreibungen UND die Antworten des Verbindungstests (11 Sprachen)
 src/lib/message-router.ts       → onMessage-Dispatcher (default-Branch-Contract, v0.4.5 testClient-Hooks)
+src/lib/api-limits.json/.ts     → die Limits des Hubs, je mit Quelle
+src/lib/call-budget.ts          → Budget der Anfragen je Hub-Adresse (Design 68)
 src/lib/types.ts                → TypeScript Interfaces (API + Config)
-src/lib/{err-text,object-removal,start-failure,known-objects,native-key-migration,adapter-fake}.ts → Flotten-Bausteine (Kopien des Masters, nie hier ändern)
+src/lib/{err-text,data-file,object-removal,start-failure,known-objects,native-key-migration,adapter-fake}.ts → Flotten-Bausteine (Kopien des Masters, nie hier ändern)
 ```
 
 ## Design-Entscheidungen
@@ -107,6 +109,7 @@ Konfigurierbare Metriken (global für alle Systeme), gruppiert in Kategorien (Sy
 65. **`NATIVE_KEY_MIGRATIONS` droppt die vier Peak-Schalter von 0.17.x** (0.19.0) — über den Flotten-Helfer; ein Schreibvorgang beendet den Start (die Instanz startet neu).
 66. **Eine 429 gilt für den ganzen Hub und in voller Länge** — die Frist aus `Retry-After` (Sekunden oder Datum) steht je `host:port` für alle Clients des Prozesses; bis 30 s wartet die Anfrage selbst, länger endet sie als `RATE_LIMITED`, ohne den Hub zu fragen.
 67. **Jedes Löschen läuft über `StateManager.remove()`** — der Flotten-Baustein `object-removal` fragt die zwei Löschoptionen des Nutzers (`deleteRecordedStates`, `deleteRecordedHistory`); die Buchhaltung folgt dem, was wirklich weg ist, ein behaltenes Objekt (`keptIds`) wird erst nach Rückkehr oder Neustart wieder gefragt, und ein behaltener Systembaum steht auf offline und wird nie an ein anderes System vergeben.
+68. **Jede Anfrage hält einen Platz im Budget der Instanz** — die Fenster stehen allein in `src/lib/api-limits.json` (Anmeldung 10/60 s seit Hub 0.22.0, `/api/` 300/10 s), `call-budget.ts` lässt eine Anfrage warten, bis Platz ist; Poll und Verbindungstest teilen es, und über einen Neustart trägt es `call-budget.json` im Datenordner.
 
 ## Tests
 

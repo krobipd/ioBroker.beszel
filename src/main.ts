@@ -12,6 +12,7 @@ import {
   validateHubUrl,
 } from "./lib/coerce";
 import { errText } from "./lib/err-text";
+import { CallBudget, readHeldPlaces, writeHeldPlaces } from "./lib/call-budget";
 import { dispatchMessage, makeTestClientFactory } from "./lib/message-router";
 import { migrateNativeKeys, type NativeKeyMigration } from "./lib/native-key-migration";
 import { tDesc, tName } from "./lib/i18n";
@@ -115,7 +116,13 @@ export class BeszelAdapter extends utils.Adapter {
         warn: (m: string) => this.log.warn(m),
       },
       this.delay.bind(this),
+      this.budget,
     );
+  /** The place of every request in the Hub's limits — one budget for the poll and the connection test. */
+  private readonly budget = new CallBudget({
+    setTimeout: (cb, ms) => this.setTimeout(cb, ms),
+    clearTimeout: t => this.clearTimeout(t),
+  });
   private makeStateManager: () => StateManager = () => new StateManager(this);
   private pollTimer: ioBroker.Interval | undefined = undefined;
   private isPolling = false;
@@ -310,6 +317,8 @@ export class BeszelAdapter extends utils.Adapter {
       // First: without the translations every object name would reach the tree as a raw key,
       // and a message answered before them would throw.
       await I18n.init(join(this.adapterDir, "admin"), this);
+      // The places the last process left, before any call.
+      this.budget.takeOver(readHeldPlaces(utils.getAbsoluteInstanceDataDir(this), Date.now()));
       this.on("message", this.onMessage.bind(this));
       // Without this the whole shutdown path stays dead on an updated install.
       // A correction means the host is restarting us — no point setting anything up.
@@ -415,6 +424,15 @@ export class BeszelAdapter extends utils.Adapter {
     void this.closeAll().finally(callback);
   }
 
+  /** Keeps the call budget's places for the next process — synchronous, at the stop. */
+  private keepBudget(): void {
+    try {
+      writeHeldPlaces(utils.getAbsoluteInstanceDataDir(this), this.budget.handOver());
+    } catch (err: unknown) {
+      this.log.debug(`call budget not kept: ${errText(err)}`);
+    }
+  }
+
   /** Stops everything and leaves no system "online" — the way of `onUnload` and of a failed start. */
   private async closeAll(): Promise<void> {
     try {
@@ -437,6 +455,7 @@ export class BeszelAdapter extends utils.Adapter {
         tc.cancelAll();
       }
       this.testClients.clear();
+      this.keepBudget();
 
       // A stopped adapter reads nothing, so no system may keep claiming to be online —
       // that state backs the device object's online indicator (statusStates.onlineId),
@@ -481,6 +500,7 @@ export class BeszelAdapter extends utils.Adapter {
             warn: (m: string) => this.log.warn(m),
           },
           this.delay.bind(this),
+          this.budget,
         ),
         onTestClientCreated: client => {
           this.testClients.add(client);
