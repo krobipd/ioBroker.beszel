@@ -397,5 +397,6 @@
   "archArm32": "ARM, a 32 bit",
   "archRiscv64": "RISC-V, a 64 bit",
   "archPpc64": "IBM POWER, a 64 bit",
-  "archMips": "Processore MIPS"
+  "archMips": "Processore MIPS",
+  "osSystem": "Sistema %s"
 }

@@ -667,7 +667,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.backup_nas.info.os"
@@ -1668,7 +1675,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.build_vm.info.os"
@@ -4525,7 +4539,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.gaming_pc.info.os"
@@ -8353,7 +8374,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.homelab_server.info.os"
@@ -15889,7 +15917,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.legacy_pi.info.os"
@@ -18212,7 +18247,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.macbook_air.info.os"
@@ -19565,7 +19607,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.media_server.info.os"
@@ -20260,7 +20309,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.office_laptop.info.os"
@@ -22246,7 +22302,14 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "Linux": "Linux system",
+        "macOS": "macOS system",
+        "Windows": "Windows system",
+        "FreeBSD": "FreeBSD system",
+        "OpenBSD": "OpenBSD system"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.podman_host.info.os"

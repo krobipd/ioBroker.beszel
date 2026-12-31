@@ -328,7 +328,7 @@ beszel.0.
 - Changed: `info.systemsAllUp` is now `info.systemsAllOnline` — its value, recording, rooms, functions and aliases move along; scripts and views need the new ID
 - Changed: if you record with the sql adapter, restart it once after the update
 - Changed: uptime, power-on hours, response times and disk wait times are marked as durations (role `time.span`)
-- Changed: processor architecture, drive interface, monitor protocol and pool type show a readable label next to their value; the values stay the same
+- Changed: operating system, processor architecture, drive interface, monitor protocol and pool type show a readable label next to their value; the values stay the same
 - Changed: requires js-controller 8.0.2 and admin 8.3.31
 
 ### 0.19.0 (2026-09-25) — stable

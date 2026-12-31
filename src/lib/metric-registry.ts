@@ -1,4 +1,4 @@
-import { tDesc, tName, tState } from "./i18n";
+import { tDesc, tName, tState, tText } from "./i18n";
 import type { I18nKey } from "./i18n";
 import type { AdapterConfig, BeszelSystem, SystemStats } from "./types";
 
@@ -697,28 +697,21 @@ export function memoryGib(st: SystemStats | undefined): MemoryGib {
   };
 }
 
+/** The platforms Beszel knows, by the number it sends (`internal/entities/system/system.go`, 0.22.0). */
+const OS_NAMES = ["Linux", "macOS", "Windows", "FreeBSD", "OpenBSD"] as const;
+
 /**
- * F2: map the numeric OS platform enum from system_details into a readable
- * label. Values verified against beszel v0.18.7 —
- * `internal/entities/system/system.go`.
+ * F2: the platform of a system by its name.
  *
- * @param os Platform enum (0=Linux, 1=Darwin/macOS, 2=Windows, 3=FreeBSD, 4=OpenBSD).
+ * @param os Platform number from system_details.
  */
 export function osLabel(os: number | undefined): string | null {
-  switch (os) {
-    case 0:
-      return "Linux";
-    case 1:
-      return "macOS";
-    case 2:
-      return "Windows";
-    case 3:
-      return "FreeBSD";
-    case 4:
-      return "OpenBSD";
-    default:
-      return os == null ? null : `Unknown (${os})`;
-  }
+  return os == null ? null : (OS_NAMES[os] ?? `Unknown (${os})`);
+}
+
+/** `common.states` hint of `info.os`. */
+export function osStates(): Record<string, string> {
+  return Object.fromEntries(OS_NAMES.map(name => [name, tText("osSystem", name)]));
 }
 
 /**
@@ -1096,6 +1089,7 @@ export function buildMetricDefs(): MetricDef[] {
       nameKey: "os",
       descKey: "descOs",
       kind: "text",
+      states: osStates,
       available: (_st, s) => s.details?.os != null,
       extract: s => osLabel(s.details?.os),
     },

@@ -40,6 +40,7 @@ import {
   LEAF_COMMONS,
   type DynamicLeafId,
   leafCommon,
+  osLabel,
   METRIC_DEPENDENCIES,
 } from "./metric-registry";
 import { deviceIcon } from "./device-icons";
@@ -4152,6 +4153,9 @@ describe("StateManager", () => {
       const defs = buildMetricDefs();
       const arch = commonFor(defs.find(d => d.id === "info.arch")!);
       expect(arch.states).to.include({ x86_64: "archX64", aarch64: "archArm64", arm64: "archArm64" });
+      const os = commonFor(defs.find(d => d.id === "info.os")!).states as Record<string, string>;
+      expect(Object.keys(os)).to.deep.equal([0, 1, 2, 3, 4].map(osLabel));
+      expect(new Set(Object.values(os))).to.deep.equal(new Set(["osSystem"]));
       expect(commonFor(defs.find(d => d.id === "info.kernel")!)).to.not.have.property("states");
     });
 

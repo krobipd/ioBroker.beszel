@@ -397,5 +397,6 @@
   "archArm32": "ARM，32 位",
   "archRiscv64": "RISC-V，64 位",
   "archPpc64": "IBM POWER，64 位",
-  "archMips": "MIPS 处理器"
+  "archMips": "MIPS 处理器",
+  "osSystem": "%s 系统"
 }
