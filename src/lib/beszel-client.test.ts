@@ -1705,52 +1705,93 @@ describe("BeszelClient", () => {
   // -----------------------------------------------------------------------
 
   describe("429 Retry-After header (B3)", () => {
-    it("honours the header but never waits longer than 30 s", async () => {
-      // A hostile / misconfigured Hub answering `Retry-After: 86400` would
-      // otherwise park the poll for a day — the clamp was unguarded.
+    const limited = (retryAfter: string): { status: number; body: string; headers: Record<string, string> } => ({
+      status: 429,
+      body: JSON.stringify({ message: "slow down" }),
+      headers: { "retry-after": retryAfter },
+    });
+    const empty = {
+      status: 200,
+      body: JSON.stringify({ page: 1, perPage: 200, totalItems: 0, totalPages: 0, items: [] }),
+    };
+    const codeOf = (p: Promise<unknown>): Promise<unknown> =>
+      p.then(
+        () => "answered",
+        (e: unknown) => (e as NodeJS.ErrnoException).code,
+      );
+
+    it("asks the Hub nothing before a long Retry-After is over — not later requests, not another client", async () => {
+      // A wait this long is not sat out inside the poll: the request ends as RATE_LIMITED
+      // and every further one is refused here, without reaching the Hub.
       const waits: number[] = [];
       let calls = 0;
       mock = createMockServer({
         systemsHandler: () => {
           calls++;
-          return calls === 1
-            ? { status: 429, body: JSON.stringify({ message: "slow down" }), headers: { "retry-after": "86400" } }
-            : {
-                status: 200,
-                body: JSON.stringify({ page: 1, perPage: 200, totalItems: 0, totalPages: 0, items: [] }),
-              };
+          return calls === 1 ? limited("97") : empty;
         },
       });
-      const port = await mock.start();
-      const client = new BeszelClient(`http://127.0.0.1:${port}`, "admin", "secret", undefined, undefined, ms => {
+      const url = `http://127.0.0.1:${await mock.start()}`;
+      const delay = (ms: number): Promise<void> => {
         waits.push(ms);
         return Promise.resolve();
-      });
-      await client.getSystems();
-      expect(waits).to.deep.equal([30_000]);
+      };
+      const client = new BeszelClient(url, "admin", "secret", undefined, undefined, delay);
+      expect(await codeOf(client.getSystems())).to.equal("RATE_LIMITED");
+      expect(await codeOf(client.getSystems())).to.equal("RATE_LIMITED");
+      const connectionTest = new BeszelClient(url, "admin", "secret", undefined, undefined, delay);
+      expect(await codeOf(connectionTest.getSystems())).to.equal("RATE_LIMITED");
+      expect(calls, "the Hub was asked once").to.equal(1);
+      expect(waits).to.deep.equal([]);
+
+      const now = Date.now();
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now + 98_000);
+      try {
+        expect(await codeOf(client.getSystems()), "after the time is over").to.equal("answered");
+      } finally {
+        clock.mockRestore();
+      }
     });
 
-    it("uses the header value when it is inside the allowed window", async () => {
+    it("waits the full time of a short Retry-After, and a request that starts meanwhile waits too", async () => {
       const waits: number[] = [];
+      const release: (() => void)[] = [];
       let calls = 0;
       mock = createMockServer({
         systemsHandler: () => {
           calls++;
-          return calls === 1
-            ? { status: 429, body: JSON.stringify({ message: "slow down" }), headers: { "retry-after": "7" } }
-            : {
-                status: 200,
-                body: JSON.stringify({ page: 1, perPage: 200, totalItems: 0, totalPages: 0, items: [] }),
-              };
+          return calls === 1 ? limited("7") : empty;
         },
       });
       const port = await mock.start();
       const client = new BeszelClient(`http://127.0.0.1:${port}`, "admin", "secret", undefined, undefined, ms => {
         waits.push(ms);
-        return Promise.resolve();
+        return new Promise(resolve => release.push(resolve));
       });
-      await client.getSystems();
-      expect(waits).to.deep.equal([7_000]);
+      const first = client.getSystems();
+      await vi.waitFor(() => expect(waits).to.have.lengthOf(1));
+      const second = client.getSystems();
+      await vi.waitFor(() => expect(waits).to.have.lengthOf(2));
+      expect(calls).to.equal(1);
+      expect(waits[0]).to.be.within(6_900, 7_200);
+      expect(waits[1]).to.be.within(5_000, 7_200);
+      release.forEach(r => r());
+      await Promise.all([first, second]);
+      expect(calls).to.equal(3);
+    });
+
+    it("reads a Retry-After given as a date", async () => {
+      let calls = 0;
+      mock = createMockServer({
+        systemsHandler: () => {
+          calls++;
+          return calls === 1 ? limited(new Date(Date.now() + 120_000).toUTCString()) : empty;
+        },
+      });
+      const client = new BeszelClient(`http://127.0.0.1:${await mock.start()}`, "admin", "secret");
+      expect(await codeOf(client.getSystems())).to.equal("RATE_LIMITED");
+      expect(await codeOf(client.getSystems())).to.equal("RATE_LIMITED");
+      expect(calls).to.equal(1);
     });
 
     it("falls back to 1 s when the header is missing or unusable", async () => {
@@ -1773,7 +1814,8 @@ describe("BeszelClient", () => {
         return Promise.resolve();
       });
       await client.getSystems();
-      expect(waits).to.deep.equal([1_000]);
+      expect(waits).to.have.lengthOf(1);
+      expect(waits[0]).to.be.within(900, 1_200);
     });
   });
 

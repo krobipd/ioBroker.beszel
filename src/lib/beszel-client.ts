@@ -129,6 +129,30 @@ export function portForRequest(parsedUrl: URL): number {
   return parsedUrl.port ? Number(parsedUrl.port) : parsedUrl.protocol === "https:" ? 443 : 80;
 }
 
+/** A pause up to this long is sat out inside the request; a longer one ends it as RATE_LIMITED. */
+const MAX_INLINE_PAUSE_MS = 30_000;
+
+/** Added to every pause, so a timer that fires a moment early does not ask before the time is over. */
+const PAUSE_MARGIN_MS = 100;
+
+/**
+ * Until when a Hub (`host:port`) asked not to be called again. Shared by all clients of the
+ * process: the connection test must not call a Hub that just refused the instance.
+ */
+const pausedUntil = new Map<string, number>();
+
+/**
+ * The pause a 429 asks for, in ms — `Retry-After` as seconds or as an HTTP date. One second
+ * when the header is missing or says nothing usable.
+ *
+ * @param header The raw `Retry-After` header.
+ */
+function retryAfterMs(header: string | undefined): number {
+  const text = header?.trim() ?? "";
+  const ms = /^\d+$/.test(text) ? Number(text) * 1000 : Date.parse(text) - Date.now();
+  return Number.isFinite(ms) && ms > 0 ? ms : 1000;
+}
+
 /**
  * HTTP client for the Beszel PocketBase REST API.
  * Uses only Node.js built-in http/https — no extra dependencies.
@@ -153,6 +177,8 @@ export class BeszelClient {
    * share a single auth round-trip.
    */
   private authInFlight: Promise<void> | null = null;
+  /** The Hub's `host:port` — the key of its {@link pausedUntil} entry. */
+  private readonly hostKey: string;
   /** v0.4.3 (B5): per-request timeout in ms (default 15 s). */
   private readonly timeoutMs: number;
   /**
@@ -189,6 +215,7 @@ export class BeszelClient {
     // The caller hands the normalised URL; trim + strip once more so a direct caller
     // cannot reintroduce the trailing-space failure.
     this.baseUrl = url.trim().replace(/\/+$/, "");
+    this.hostKey = URL.canParse(this.baseUrl) ? new URL(this.baseUrl).host : this.baseUrl;
     this.username = username;
     this.password = password;
     this.timeoutMs = timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
@@ -591,11 +618,11 @@ export class BeszelClient {
   }
 
   private async request<T>(method: string, path: string, body: string | null, token: string | null): Promise<T> {
-    // v0.4.3 (B3): one transparent retry on 429 honouring `Retry-After`.
+    // v0.4.3 (B3): one transparent retry on 429, after the time the Hub asked for.
     try {
-      return await this.requestOnce<T>(method, path, body, token);
+      return await this.send<T>(method, path, body, token);
     } catch (err) {
-      const e = err as NodeJS.ErrnoException & { retryAfter?: number };
+      const e = err as NodeJS.ErrnoException;
       // F6: token expired mid-life (401 on an authenticated request) → reauth
       // once and retry transparently so a single expiry doesn't burn a whole
       // poll. The auth request itself (token === null) is never retried here,
@@ -618,17 +645,46 @@ export class BeszelClient {
         if (this.token === null) {
           throw err;
         }
-        return this.requestOnce<T>(method, path, body, this.token);
+        return this.send<T>(method, path, body, this.token);
       }
-      if (e.code !== "RATE_LIMITED") {
+      if (e.code !== "RATE_LIMITED" || this.pauseLeftMs() > MAX_INLINE_PAUSE_MS) {
         throw err;
       }
-      const retrySec = e.retryAfter ?? 1;
-      const retryMs = Math.min(Math.max(1, retrySec), 30) * 1000;
-      this.log?.debug(`request: 429 retry for ${path}, waiting ${retryMs}ms`);
-      await this.delay(retryMs);
-      return this.requestOnce<T>(method, path, body, token);
+      return this.send<T>(method, path, body, token);
     }
+  }
+
+  /** How long the Hub still asked not to be called, in ms; 0 when it may be called. */
+  private pauseLeftMs(): number {
+    return Math.max(0, (pausedUntil.get(this.hostKey) ?? 0) - Date.now());
+  }
+
+  /**
+   * Send one request, but never before a `Retry-After` of this Hub is over — whichever
+   * request was refused. A short pause is sat out here, a long one refuses the request, so
+   * a poll does not hang for minutes.
+   *
+   * @param method HTTP method
+   * @param path Request path
+   * @param body Request body or null
+   * @param token Auth token or null
+   */
+  private async send<T>(method: string, path: string, body: string | null, token: string | null): Promise<T> {
+    let satOut: number | undefined;
+    // A second round only when another refusal moved the end in the meantime.
+    while (this.pauseLeftMs() > 0 && pausedUntil.get(this.hostKey) !== satOut) {
+      satOut = pausedUntil.get(this.hostKey);
+      const leftMs = this.pauseLeftMs();
+      if (leftMs > MAX_INLINE_PAUSE_MS) {
+        throw BeszelClient.coded(
+          new Error(`The Hub asked for a pause, ${Math.ceil(leftMs / 1000)} s are left`),
+          "RATE_LIMITED",
+        );
+      }
+      this.log?.debug(`request: ${path} waits ${leftMs}ms, the Hub asked for a pause (429)`);
+      await this.delay(leftMs + PAUSE_MARGIN_MS);
+    }
+    return this.requestOnce<T>(method, path, body, token);
   }
 
   private requestOnce<T>(method: string, path: string, body: string | null, token: string | null): Promise<T> {
@@ -730,7 +786,6 @@ export class BeszelClient {
             const err = new Error(
               `HTTP ${res.statusCode ?? "?"}: ${sanitizeForLog(raw.slice(0, 200))}`,
             ) as NodeJS.ErrnoException & {
-              retryAfter?: number;
               status?: number;
               hubMessage?: string;
               mfa?: boolean;
@@ -752,13 +807,10 @@ export class BeszelClient {
               err.code = "UNAUTHORIZED" satisfies BeszelErrorCode;
             } else if (res.statusCode === 429) {
               err.code = "RATE_LIMITED" satisfies BeszelErrorCode;
-              const ra = res.headers["retry-after"];
-              if (typeof ra === "string") {
-                const n = parseInt(ra, 10);
-                if (Number.isFinite(n) && n > 0) {
-                  err.retryAfter = n;
-                }
-              }
+              pausedUntil.set(
+                this.hostKey,
+                Math.max(pausedUntil.get(this.hostKey) ?? 0, Date.now() + retryAfterMs(res.headers["retry-after"])),
+              );
             } else if (res.statusCode === 403) {
               err.code = "FORBIDDEN" satisfies BeszelErrorCode;
             } else if (res.statusCode === 404) {

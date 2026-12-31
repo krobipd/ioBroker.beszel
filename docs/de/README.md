@@ -72,9 +72,12 @@ weist einmal im Protokoll darauf hin. Ein Name ohne lateinischen Buchstaben und 
 (Kyrillisch, Chinesisch, …) wird zu `sys_` plus einem kurzen Hash der System-Id des Hubs und bleibt
 so über Neustarts gleich.
 
-Wird ein System am Hub umbenannt, wandert es auf eine neue Geräte-Kennung: der Adapter meldet
-`System renamed on the Hub: systems.a → systems.b`, und der alte Baum geht — mit Historie und
-anderen Einstellungen an seinen Datenpunkten. Ein am Hub entferntes System wird ebenso gemeldet.
+Wird ein System am Hub umbenannt, ändert sich nur sein Anzeigename. Die Geräte-Kennung bleibt, mit
+allen Datenpunkten, ihrer Historie und ihren Einstellungen. Bekommt später ein anderes System den
+alten Namen, erhält es eine eigene Kennung mit Hash-Anhängsel. Ein am Hub entferntes System verliert
+seinen Baum, und das Protokoll nennt es.
+
+Mehrere Beszel-Hubs gehen auch: Für jeden Hub eine eigene Instanz des Adapters anlegen.
 
 ## Wie sich der Adapter verhält, wenn etwas fehlt
 

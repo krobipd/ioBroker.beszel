@@ -546,8 +546,7 @@ describe("BeszelAdapter shutdown while a poll is in flight", () => {
     await polling;
     expect(i.log.warn).not.toHaveBeenCalledWith(expect.stringContaining("Failed to update system"));
     expect(i.log.debug).toHaveBeenCalledWith(expect.stringContaining("Failed to update system"));
-    // The third unloaded check: no cleanup and no rollup after the shutdown.
-    expect(stateMgr.cleanupSystems).not.toHaveBeenCalled();
+    // The unloaded check behind the updates: no rollup after the shutdown.
     expect(i.setStateChangedAsync).not.toHaveBeenCalledWith("info.systemsTotal", expect.anything());
   });
 
@@ -1157,12 +1156,16 @@ describe("BeszelAdapter poll — error classification routing", () => {
     expect(i.log.debug).toHaveBeenCalledWith(expect.stringContaining("Poll failed (ongoing)"));
   });
 
-  it("RATE_LIMITED suggests increasing the poll interval (warn)", async () => {
+  it("RATE_LIMITED says once that the adapter waits (warn)", async () => {
     const { adapter, client } = await setupReady();
     const i = internalOf(adapter);
     client.getSystems.mockRejectedValue(errnoError("429", "RATE_LIMITED"));
     await i.poll();
-    expect(i.log.warn).toHaveBeenCalledWith(expect.stringContaining("rate-limited"));
+    await i.poll();
+    const lines = i.log.warn.mock.calls.filter(([line]: unknown[]) =>
+      String(line).includes("refuses requests for now"),
+    );
+    expect(lines).toHaveLength(1);
   });
 
   it("an unreachable Hub is a state, not a log line: NETWORK and TIMEOUT stay at debug, also when they alternate", async () => {

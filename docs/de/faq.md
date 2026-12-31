@@ -56,8 +56,8 @@ Im Protokoll nach `Object tree updated: removed N datapoint(s)` sehen. Der Adapt
 eine abgeschaltete Metrik nicht mehr abdeckt, und er entfernt Mitglieder einer Gruppe, die der Host
 nicht mehr meldet — eine abgezogene GPU, ein ausgehängtes Dateisystem, ein gelöschter Container.
 Ein Mitglied wird erst entfernt, wenn es in zwei aufeinander folgenden Abfragen fehlt; ein
-einzelner Aussetzer entfernt nichts. Ein am Hub umbenanntes oder entferntes System nennt das
-Protokoll.
+einzelner Aussetzer entfernt nichts. Ein am Hub entferntes System nennt das Protokoll; ein
+umbenanntes behält seine Datenpunkte.
 
 ## Container-Datenpunkte fehlen oder stehen still
 

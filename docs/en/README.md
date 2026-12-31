@@ -67,9 +67,12 @@ they cannot overwrite each other, and the adapter warns once when that happens. 
 Latin letter or digit (Cyrillic, Chinese, …) becomes `sys_` plus a short hash of the Hub's system
 id, so it stays the same across restarts.
 
-Renaming a system on the Hub moves it to a new device id: the adapter logs
-`System renamed on the Hub: systems.a → systems.b`, and the old tree goes — including history
-and other settings you made on its datapoints. Removing a system is logged the same way.
+Renaming a system on the Hub changes only its display name. The device id stays, with all
+datapoints, their history and their settings. If another system gets the old name later, it receives
+an id of its own with a hash suffix. A system removed from the Hub loses its tree, and the log names
+it.
+
+Several Beszel Hubs work too: create one instance of the adapter for each Hub.
 
 ## How the adapter behaves when something is missing
 

@@ -778,6 +778,18 @@ export class BeszelAdapter extends utils.Adapter {
       // disambiguation BEFORE the parallel update fan-out.
       this.stateManager.prepareForPoll(systems);
 
+      // Remove the trees of systems that left the Hub BEFORE the others are written: an id
+      // they gave up may already have a new holder in this poll. ONLY on a non-empty
+      // result — an empty list (transient API issue, or a Hub momentarily reporting zero
+      // systems right after a restart) must NEVER wipe the device trees, and a genuinely
+      // empty install has nothing to clean up anyway. (F1)
+      if (systems.length > 0) {
+        await this.stateManager.cleanupSystems(systems.map(s => s.name));
+        if (this.unloaded) {
+          return;
+        }
+      }
+
       // v0.4.3 (M4): per-system updates run in parallel, each wrapped in
       // try/catch so one bad system doesn't poison the others.
       await Promise.all(
@@ -821,13 +833,8 @@ export class BeszelAdapter extends utils.Adapter {
         return;
       }
 
-      // Cleanup stale systems — but ONLY on a non-empty result. An empty list
-      // (transient API issue, or a Hub momentarily reporting zero systems right
-      // after a restart) must NEVER wipe the device trees. A genuinely empty
-      // install has nothing to clean up anyway. (F1)
       if (systems.length > 0) {
-        await this.stateManager.cleanupSystems(systems.map(s => s.name));
-        // v0.7.2: prune the per-system bookkeeping along with the states —
+        // v0.7.2: prune the per-system bookkeeping too —
         // otherwise the maps grow forever across add/remove cycles, and a
         // re-added system would inherit the old failure-dedup entry (its
         // first failure warn silently demoted to debug) and a stale
@@ -1152,7 +1159,7 @@ export class BeszelAdapter extends utils.Adapter {
       this.log.warn("The Beszel Hub refused a data request (403)");
       this.log.debug(`Poll failed: ${errMsg}`);
     } else if (errorCode === "RATE_LIMITED") {
-      this.log.warn("Beszel Hub rate-limited the request — slowing down. Consider increasing the poll interval.");
+      this.log.warn("The Beszel Hub refuses requests for now (429) — the adapter waits as long as the Hub asks");
     } else if (errorCode === "TLS_ERROR") {
       this.log.warn("Cannot connect to the Beszel Hub over HTTPS — its certificate is not trusted (self-signed?)");
       this.log.debug(`Poll failed: ${errMsg}`);

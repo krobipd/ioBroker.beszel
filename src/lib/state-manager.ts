@@ -191,10 +191,13 @@ export class StateManager {
   /** The `common.icon` each device object currently carries (snapshot, then every write). */
   private readonly deviceIcons = new Map<string, string | undefined>();
 
+  /** The name each device object currently carries (snapshot, then every write) — for the rename line in the log. */
+  private readonly deviceNames = new Map<string, string>();
+
   /**
-   * Hub id that owns each bare `systems.<safeName>` device object (`native.id` from the
-   * snapshot / the last write). When two systems sanitize to the same name, the owner
-   * keeps it and the newcomer gets the hash suffix — regardless of how their ids sort.
+   * Hub id that owns each `systems.<safeName>` device object (`native.id` from the
+   * snapshot / the last write). The owner keeps its tree under every name it gets on the
+   * Hub; see {@link prepareForPoll}.
    */
   private readonly deviceOwners = new Map<string, string>();
 
@@ -300,6 +303,9 @@ export class StateManager {
     const icon = typeof obj.common?.icon === "string" ? obj.common.icon : undefined;
     this.deviceWritten.set(id, StateManager.deviceSignature(hubId, host, name, icon));
     this.deviceIcons.set(id, icon);
+    if (name) {
+      this.deviceNames.set(id, name);
+    }
     if (hubId) {
       this.deviceOwners.set(segments[1], hubId);
     }
@@ -473,52 +479,64 @@ export class StateManager {
   }
 
   /**
-   * v0.4.3 (SM5): pre-compute the safeName for every system in this poll,
-   * disambiguating collisions. Sorted by id for determinism. The first
-   * occurrence keeps the bare safeName (back-compat); later collisions get
-   * the `__<hash>` suffix.
+   * The id segment of every system in this poll. A system keeps the id it was given for as
+   * long as the Hub has its record: the device object stores the Hub id, so a rename on the
+   * Hub changes the name alone. Only a system without a tree gets a new id — the sanitized
+   * name, or that plus a `__<hash>` suffix when the id already belongs to another system of
+   * this poll. New systems are taken in id order, so the outcome does not depend on the
+   * order the Hub lists them in.
+   *
+   * A tree whose system left the Hub gives its id up; {@link cleanupSystems} removes it
+   * before the new holder is written.
    *
    * @param systems Systems to be processed in this poll cycle.
    */
   public prepareForPoll(systems: BeszelSystem[]): void {
     this.resolvedSafeNames.clear();
-    // The system that already owns a bare device object keeps it — a newcomer whose
-    // id merely sorts first must not take over an existing tree (and its history).
-    // Only then id order, so the outcome stays deterministic for two new systems.
-    const sorted = [...systems].sort((a, b) => {
-      const ownsA = this.deviceOwners.get(this.systemBaseName(a)) === a.id ? 0 : 1;
-      const ownsB = this.deviceOwners.get(this.systemBaseName(b)) === b.id ? 0 : 1;
-      return ownsA - ownsB || a.id.localeCompare(b.id);
-    });
-    const seen = new Set<string>();
+    const treesOf = new Map<string, string[]>();
+    for (const [safe, hubId] of this.deviceOwners) {
+      treesOf.set(hubId, [...(treesOf.get(hubId) ?? []), safe]);
+    }
+    const taken = new Set<string>();
+    const newcomers: BeszelSystem[] = [];
+    for (const sys of [...systems].sort((a, b) => a.id.localeCompare(b.id))) {
+      const trees = treesOf.get(sys.id);
+      if (!trees) {
+        newcomers.push(sys);
+        continue;
+      }
+      // Two trees of one system are what an earlier version left when it stopped in the
+      // middle of a rename — the one under the present name is the newer one.
+      const base = this.systemBaseName(sys);
+      const safe = trees.includes(base) ? base : [...trees].sort()[0];
+      this.resolvedSafeNames.set(sys.id, safe);
+      taken.add(safe);
+    }
     const collisions = new Map<string, BeszelSystem[]>();
-    for (const sys of sorted) {
-      const safe = this.systemBaseName(sys);
+    for (const sys of newcomers) {
+      const base = this.systemBaseName(sys);
       if (!this.sanitize(sys.name) && !this.warnedNameFallback.has(sys.id)) {
         this.warnedNameFallback.add(sys.id);
         this.adapter.log.warn(
-          `System '${sanitizeForLog(sys.name)}' has no letter or digit usable in an object id — it appears as systems.${safe}`,
+          `System '${sanitizeForLog(sys.name)}' has no letter or digit usable in an object id — it appears as systems.${base}`,
         );
       }
-      if (seen.has(safe)) {
-        const arr = collisions.get(safe) ?? [];
-        arr.push(sys);
-        collisions.set(safe, arr);
-        this.resolvedSafeNames.set(sys.id, `${safe}__${StateManager.shortHash(sys.id)}`);
-      } else {
-        seen.add(safe);
-        this.resolvedSafeNames.set(sys.id, safe);
+      const safe = taken.has(base) ? `${base}__${StateManager.shortHash(sys.id)}` : base;
+      if (safe !== base) {
+        collisions.set(base, [...(collisions.get(base) ?? []), sys]);
       }
+      this.resolvedSafeNames.set(sys.id, safe);
+      taken.add(safe);
     }
-    for (const [safe, dupes] of collisions) {
+    for (const [base, systemsWithSuffix] of collisions) {
       // L5: warn once per collision base — persistent collisions used to warn every poll.
-      if (this.warnedCollisions.has(safe)) {
+      if (this.warnedCollisions.has(base)) {
         continue;
       }
-      this.warnedCollisions.add(safe);
-      const names = dupes.map(s => `${sanitizeForLog(s.name)}(${s.id.slice(0, 8)})`).join(", ");
+      this.warnedCollisions.add(base);
+      const names = systemsWithSuffix.map(s => `${sanitizeForLog(s.name)}(${s.id.slice(0, 8)})`).join(", ");
       this.adapter.log.warn(
-        `Multiple systems sanitize to '${safe}' — ${names} get a hash suffix, the existing '${safe}' keeps its tree. Consider renaming on the Hub.`,
+        `The id systems.${base} already belongs to another system — ${names} get an id with a suffix`,
       );
     }
   }
@@ -854,15 +872,13 @@ export class StateManager {
       });
       this.deviceWritten.set(sysId, deviceSig);
       this.deviceIcons.set(sysId, icon);
-      const previousOwner = this.deviceOwners.get(safeName);
-      if (previousOwner !== undefined && previousOwner !== system.id) {
-        // The system that had this name is gone from the Hub (an owner still there keeps
-        // the bare id in prepareForPoll) — the tree, with its history settings, now shows
-        // another machine. The user should hear that once.
+      const previousName = this.deviceNames.get(sysId);
+      if (previousName !== undefined && previousName !== name) {
         this.adapter.log.info(
-          `${sysId} now shows the Hub system '${sanitizeForLog(system.name)}' — the system that had this name is no longer on the Hub`,
+          `System renamed on the Hub: '${sanitizeForLog(previousName)}' is now '${sanitizeForLog(name)}' — its datapoints stay under ${sysId}`,
         );
       }
+      this.deviceNames.set(sysId, name);
       this.deviceOwners.set(safeName, system.id);
       // v0.16.0: the device bookkeeping mirrors the tree, so a system the Hub just
       // added has to join it — `getExistingSystemNames` reads this set now.
@@ -1009,41 +1025,42 @@ export class StateManager {
   }
 
   /**
-   * Remove device objects for systems that are no longer in Beszel.
+   * Remove the trees of systems that are no longer in Beszel. Runs before the systems of a
+   * poll are written, so an id its system gave up is free for the next holder, who starts
+   * with a tree of its own.
    *
-   * @param activeSystemNames Sanitized names of currently active systems
+   * @param activeSystemNames Names of the systems on the Hub; decides alone only without a
+   *   preceding {@link prepareForPoll}, which knows the holder of every id.
    */
   public async cleanupSystems(activeSystemNames: string[]): Promise<void> {
-    const activeSet = new Set(activeSystemNames.map(n => this.sanitize(n)));
-    // v0.4.3 (SM5): preserve disambiguated suffixed names so SM5-collision
-    // entries don't get treated as stale.
-    for (const safe of this.resolvedSafeNames.values()) {
-      if (safe) {
-        activeSet.add(safe);
+    const activeNames = new Set(activeSystemNames.map(n => this.sanitize(n)));
+    const holders = new Map([...this.resolvedSafeNames].map(([hubId, safe]) => [safe, hubId]));
+    const isStale = (name: string): boolean => {
+      if (holders.size === 0) {
+        return !activeNames.has(name);
       }
-    }
-    const existing = this.getExistingSystemNames();
-    const stale = existing.filter(name => !activeSet.has(name));
-    // Where each Hub id lives in THIS poll — a stale tree whose owner is still on the Hub
-    // under another name was renamed there, which the user should know: the old tree goes
-    // with its history and custom settings.
-    const safeById = new Map(this.resolvedSafeNames);
+      const holder = holders.get(name);
+      const owner = this.deviceOwners.get(name);
+      // A tree without a stored Hub id belongs to whoever holds its name.
+      return holder === undefined || (owner !== undefined && owner !== holder);
+    };
     // v0.4.3 (SM1): stale-system removals in parallel.
     await Promise.all(
-      stale.map(async name => {
-        const owner = this.deviceOwners.get(name);
-        const renamedTo = owner !== undefined ? safeById.get(owner) : undefined;
-        if (renamedTo !== undefined && renamedTo !== name) {
-          this.adapter.log.info(
-            `System renamed on the Hub: systems.${name} → systems.${renamedTo} — the old tree and its settings are removed`,
-          );
-        } else {
+      this.getExistingSystemNames()
+        .filter(isStale)
+        .map(async name => {
           this.adapter.log.info(`System no longer on the Hub: systems.${name} is removed`);
-        }
-        this.noteStatesRemovedUnder(`systems.${name}`);
-        await this.adapter.delObjectAsync(`systems.${name}`, { recursive: true });
-        this.dropCacheUnder(`systems.${name}`);
-      }),
+          try {
+            await this.adapter.delObjectAsync(`systems.${name}`, { recursive: true });
+          } catch (err) {
+            // The systems of this poll are written after this: one tree that cannot be
+            // removed must not cost them their values. The next poll tries again.
+            this.adapter.log.debug(`Removing systems.${name} failed: ${errText(err)}`);
+            return;
+          }
+          this.noteStatesRemovedUnder(`systems.${name}`);
+          this.dropCacheUnder(`systems.${name}`);
+        }),
     );
   }
 
@@ -1071,6 +1088,7 @@ export class StateManager {
       this.dynamicChildren,
       this.deviceWritten,
       this.deviceIcons,
+      this.deviceNames,
       this.lastGroupEmpty,
       this.absentLastPoll,
       this.staleUnitObjects,

@@ -299,6 +299,11 @@ beszel.0.
     ### **WORK IN PROGRESS**
 -->
 
+### **WORK IN PROGRESS**
+
+- Fixed: a system renamed on the Hub keeps its datapoints with their history and settings — only its display name changes
+- Fixed: when the Hub refuses requests, the adapter waits as long as the Hub asks before it calls it again
+
 ### 0.19.0 (2026-09-25) — stable
 
 - New: network monitors (Beszel 0.20.0) as an opt-in metric — response time, hourly average/fastest/slowest and loss for every ping, TCP, HTTP and DNS monitor set up on the Hub

@@ -430,7 +430,7 @@ describe("StateManager", () => {
       manager.prepareForPoll(dupes);
       manager.prepareForPoll(dupes);
       manager.prepareForPoll(dupes);
-      expect(warns.filter(w => w.includes("sanitize to 'server_x'"))).to.have.lengthOf(1);
+      expect(warns.filter(w => w.includes("systems.server_x already belongs"))).to.have.lengthOf(1);
     });
 
     it("cleanupSystems keeps a suffixed collision system alive", async () => {
@@ -5233,29 +5233,107 @@ describe("StateManager — v0.19.0 wire and tree rules", () => {
     expect([...adapter.objects.keys()].filter(k => k.includes(".containers.web__"))).to.deep.equal([]);
   });
 
-  it("a Hub rename that changes the id says so once; a system that takes over a free name too", async () => {
-    const infos: string[] = [];
-    adapter.log.info = (m: string): void => {
-      infos.push(m);
+  describe("a system keeps its id for as long as the Hub has it", () => {
+    const poll = async (m: StateManager, systems: BeszelSystem[]): Promise<void> => {
+      m.prepareForPoll(systems);
+      await m.cleanupSystems(systems.map(s => s.name));
+      for (const system of systems) {
+        await m.updateSystem(system, testStats, [], allMetricsConfig());
+      }
     };
-    manager.prepareForPoll([testSystem]);
-    await manager.updateSystem(testSystem, testStats, [], allMetricsConfig());
+    const devices = (): string[] =>
+      [...adapter.objects.keys()].filter(k => /^systems\.[^.]+$/.test(k) && adapter.objects.get(k)?.type === "device");
     const renamed = { ...testSystem, name: "Rack One" };
-    manager.prepareForPoll([renamed]);
-    await manager.updateSystem(renamed, testStats, [], allMetricsConfig());
-    await manager.cleanupSystems([renamed.name]);
-    expect(
-      infos.some(
-        m => m.includes("renamed on the Hub") && m.includes("systems.my_server") && m.includes("systems.rack_one"),
-      ),
-    ).to.be.true;
 
-    // Takeover: the system that owned `systems.rack_one` leaves the Hub in the same poll in
-    // which another system with that name appears — the tree now shows another machine.
-    const other = { ...testSystem, id: "sys999", name: "Rack One" };
-    manager.prepareForPoll([other]);
-    await manager.updateSystem(other, testStats, [], allMetricsConfig());
-    expect(infos.some(m => m.includes("systems.rack_one now shows the Hub system"))).to.be.true;
+    it("a rename on the Hub changes only the name — tree, recording and settings stay", async () => {
+      const infos: string[] = [];
+      adapter.log.info = (m: string): void => {
+        infos.push(m);
+      };
+      await poll(manager, [testSystem]);
+      const cpu = adapter.objects.get("systems.my_server.cpu.usage")!;
+      cpu.common.custom = { "history.0": { enabled: true } };
+      manager.takeChangeCounts();
+
+      await poll(manager, [renamed]);
+      await poll(manager, [renamed]);
+
+      expect(devices()).to.deep.equal(["systems.my_server"]);
+      expect(adapter.objects.get("systems.my_server")?.common.name).to.equal("Rack One");
+      expect(
+        (adapter.objects.get("systems.my_server.cpu.usage")?.common as Record<string, unknown>).custom,
+      ).to.deep.equal({ "history.0": { enabled: true } });
+      expect(manager.takeChangeCounts()).to.deep.equal({ created: 0, removed: 0 });
+      expect(infos.filter(m => m.includes("renamed on the Hub"))).to.have.lengthOf(1);
+      expect(infos.join()).to.include("systems.my_server");
+    });
+
+    it("the id survives a rename that happened while the adapter was stopped", async () => {
+      await poll(manager, [testSystem]);
+      const fresh = new StateManager(adapter as never);
+      await fresh.snapshotExistingStates();
+      await poll(fresh, [renamed]);
+      expect(devices()).to.deep.equal(["systems.my_server"]);
+      expect(adapter.objects.get("systems.my_server")?.common.name).to.equal("Rack One");
+    });
+
+    it("another system that gets the old name later has its own id, never the first one's tree", async () => {
+      await poll(manager, [testSystem]);
+      const other = { ...testSystem, id: "aaa-first-by-id" };
+      await poll(manager, [other, renamed]);
+      expect(adapter.objects.get("systems.my_server")?.native.id).to.equal(testSystem.id);
+      const own = devices().filter(d => d !== "systems.my_server");
+      expect(own).to.have.lengthOf(1);
+      expect(own[0]).to.match(/^systems\.my_server__[0-9a-f]{6}$/);
+      expect(adapter.objects.get(own[0])?.native.id).to.equal(other.id);
+    });
+
+    it("a suffixed system keeps its id when the system with the bare name leaves the Hub", async () => {
+      const second = { ...testSystem, id: "sys999" };
+      await poll(manager, [testSystem, second]);
+      const suffixed = devices().find(d => d !== "systems.my_server");
+      await poll(manager, [second]);
+      expect(devices()).to.deep.equal([suffixed]);
+    });
+
+    it("a system that replaces one gone from the Hub starts with a tree of its own", async () => {
+      await poll(manager, [testSystem]);
+      const cpu = adapter.objects.get("systems.my_server.cpu.usage")!;
+      cpu.common.custom = { "history.0": { enabled: true } };
+      const other = { ...testSystem, id: "sys999" };
+      await poll(manager, [other]);
+      expect(adapter.objects.get("systems.my_server")?.native.id).to.equal("sys999");
+      expect((adapter.objects.get("systems.my_server.cpu.usage")?.common as Record<string, unknown>).custom).to.be
+        .undefined;
+    });
+
+    it("a tree that cannot be removed does not end the poll and is tried again", async () => {
+      const second = { ...testSystem, id: "sys999", name: "Second" };
+      await poll(manager, [testSystem, second]);
+      const remove = adapter.delObjectAsync;
+      adapter.delObjectAsync = (): Promise<void> => Promise.reject(new Error("DB busy"));
+      await poll(manager, [testSystem]);
+      expect(devices()).to.include("systems.second");
+      adapter.delObjectAsync = remove;
+      await poll(manager, [testSystem]);
+      expect(devices()).to.deep.equal(["systems.my_server"]);
+    });
+
+    it("of two trees of the same system the one under its present name stays", async () => {
+      // What an earlier version left behind when it stopped between creating the new tree
+      // and removing the old one.
+      for (const id of ["aaa_old", "my_server"]) {
+        adapter.objects.set(`systems.${id}`, {
+          type: "device",
+          common: { name: id },
+          native: { id: testSystem.id, host: testSystem.host },
+        });
+      }
+      const fresh = new StateManager(adapter as never);
+      await fresh.snapshotExistingStates();
+      await poll(fresh, [testSystem]);
+      expect(devices()).to.deep.equal(["systems.my_server"]);
+    });
   });
 
   it("after stop() an update writes no online state (the unload markers stay)", async () => {

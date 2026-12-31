@@ -51,7 +51,7 @@ Check the log for `Object tree updated: removed N datapoint(s)`. The adapter rem
 switched-off metric no longer covers, and it removes members of a group that the host stopped
 reporting — an unplugged GPU, an unmounted filesystem, a deleted container. A member is only
 removed once it has been missing in two consecutive polls, so a single hiccup removes nothing.
-A system that was renamed or removed on the Hub is named in the log.
+A system that was removed from the Hub is named in the log; a renamed one keeps its datapoints.
 
 ## Container datapoints are missing or frozen
 
