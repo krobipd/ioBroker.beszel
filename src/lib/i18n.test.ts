@@ -22,10 +22,11 @@ describe("tName", () => {
 describe("i18n completeness", () => {
   const i18nDir = join(__dirname, "../../admin/i18n");
   const files = readdirSync(i18nDir).filter(f => f.endsWith(".json"));
-  const keysets = files.map(f => ({
+  const texts = files.map(f => ({
     lang: f.replace(".json", ""),
-    keys: Object.keys(JSON.parse(readFileSync(join(i18nDir, f), "utf8"))),
+    text: JSON.parse(readFileSync(join(i18nDir, f), "utf8")) as Record<string, string>,
   }));
+  const keysets = texts.map(({ lang, text }) => ({ lang, keys: Object.keys(text) }));
   const enKeys = keysets.find(k => k.lang === "en")!.keys;
 
   it("all 11 languages present", () => {
@@ -39,6 +40,19 @@ describe("i18n completeness", () => {
     for (const { lang, keys } of keysets) {
       expect([...keys].sort(), `${lang} keyset mismatch`).toEqual(enSorted);
     }
+  });
+
+  it("every text has as many placeholders as the English one, in every language", () => {
+    // A lost %s drops the member from the name, an extra one is shown as "%s".
+    const count = (text: string): number => text.split("%s").length - 1;
+    const en = texts.find(t => t.lang === "en")!.text;
+    expect(Object.values(en).some(text => count(text) > 0)).toBe(true);
+    const wrong = texts.flatMap(({ lang, text }) =>
+      Object.keys(en)
+        .filter(key => count(text[key]) !== count(en[key]))
+        .map(key => `${lang}: ${key}`),
+    );
+    expect(wrong).toEqual([]);
   });
 
   it("every metric name key in the registry exists in en.json", () => {

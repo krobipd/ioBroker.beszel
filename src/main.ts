@@ -697,9 +697,12 @@ export class BeszelAdapter extends utils.Adapter {
    * @param online Number of those reporting status "up".
    */
   private async writeRollup(total: number, online: number): Promise<void> {
-    await this.knownStates.put("info.systemsTotal", total);
-    await this.knownStates.put("info.systemsOnline", online);
-    await this.knownStates.put("info.systemsAllOnline", total > 0 && online === total);
+    // All three stand in line before the first one is done: a stop that comes meanwhile writes behind them.
+    await Promise.all([
+      this.knownStates.put("info.systemsTotal", total),
+      this.knownStates.put("info.systemsOnline", online),
+      this.knownStates.put("info.systemsAllOnline", total > 0 && online === total),
+    ]);
   }
 
   /**

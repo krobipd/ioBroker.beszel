@@ -2180,6 +2180,14 @@ describe("StateManager", () => {
       expect(mute).to.deep.equal([]);
     });
 
+    it("the name of every datapoint inside a dynamic group carries the member it is built for", () => {
+      // One leaf that drops the member reads "Serial number" next to "Drive sda: Model".
+      const nameless = (Object.keys(LEAF_COMMONS) as DynamicLeafId[]).filter(
+        id => !(leafCommon(id, "7").name as { en: string }).en.endsWith("[7]"),
+      );
+      expect(nameless).to.deep.equal([]);
+    });
+
     it("a sensor, a fan, a battery and a GPU engine carry their explanation next to the Hub's name", async () => {
       const stats: SystemStats = {
         ...testStats,

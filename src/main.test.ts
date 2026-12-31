@@ -604,6 +604,30 @@ describe("BeszelAdapter onUnload", () => {
     await vi.waitFor(() => expect(order.slice(-2)).toEqual(["info.systemsTotal=7", "callback"]));
   });
 
+  it("a stop while the rollup is written leaves the three sums at the values of the stop", async () => {
+    const { adapter } = await setupReady();
+    const i = internalOf(adapter);
+    const { knownStates } = adapter as unknown as { knownStates: { forgetUnder: (prefix: string) => void } };
+    knownStates.forgetUnder("info");
+    const last = new Map<string, unknown>();
+    let release: () => void = () => undefined;
+    i.setState.mockClear(); // the start wrote the sums as well
+    i.setState.mockImplementation(async (id: string, state: { val: unknown }) => {
+      if (id === "info.systemsTotal") {
+        await new Promise<void>(resolve => (release = resolve));
+      }
+      last.set(id, state.val);
+    });
+    const polling = i.poll();
+    await vi.waitFor(() => expect(i.setState).toHaveBeenCalledWith("info.systemsTotal", expect.anything()));
+    const stopped = new Promise<void>(resolve => i.onUnload(resolve));
+    release();
+    await Promise.all([polling, stopped]);
+    expect(last.get("info.systemsTotal")).toBeGreaterThan(0);
+    expect(last.get("info.systemsOnline")).toBe(0);
+    expect(last.get("info.systemsAllOnline")).toBe(false);
+  });
+
   it("a restart writes nothing the database holds already — one bulk read, no write", async () => {
     const { adapter, client } = setup();
     const i = internalOf(adapter);
