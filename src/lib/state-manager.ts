@@ -2197,7 +2197,9 @@ export class StateManager {
     if (path[2] === "gpu") {
       return path[3];
     }
-    return path[4] === "vdevs" ? `${name(4)} / ${name(6)}` : name(path.length);
+    const member = path[4] === "vdevs" ? `${name(4)} / ${name(6)}` : name(path.length);
+    // Every text puts a colon behind the member; a Windows drive brings its own ("D:").
+    return member.replace(/:$/, "");
   }
 
   /**

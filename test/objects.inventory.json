@@ -3837,17 +3837,17 @@
     "type": "state",
     "common": {
       "name": {
-        "de": "Dateisystem D:: Festplatte %",
-        "en": "Filesystem D:: Disk %",
-        "es": "Sistema de archivos D:: Disco %",
-        "fr": "Système de fichiers D: : Disque %",
-        "it": "File system D:: Disco %",
-        "nl": "Bestandssysteem D:: Schijf %",
-        "pl": "System plików D:: Dysk %",
-        "pt": "Sistema de ficheiros D:: Disco %",
-        "ru": "Файловая система D:: Диск %",
-        "uk": "Файлова система D:: Диск %",
-        "zh-cn": "文件系统 D:：磁盘使用率"
+        "de": "Dateisystem D: Festplatte %",
+        "en": "Filesystem D: Disk %",
+        "es": "Sistema de archivos D: Disco %",
+        "fr": "Système de fichiers D : Disque %",
+        "it": "File system D: Disco %",
+        "nl": "Bestandssysteem D: Schijf %",
+        "pl": "System plików D: Dysk %",
+        "pt": "Sistema de ficheiros D: Disco %",
+        "ru": "Файловая система D: Диск %",
+        "uk": "Файлова система D: Диск %",
+        "zh-cn": "文件系统 D：磁盘使用率"
       },
       "desc": {
         "de": "Gilt nur für dieses zusätzliche Dateisystem; die Root-Festplatte steht unter disk.",
@@ -3877,17 +3877,17 @@
     "type": "state",
     "common": {
       "name": {
-        "de": "Dateisystem D:: Festplatte gesamt",
-        "en": "Filesystem D:: Disk Total",
-        "es": "Sistema de archivos D:: Disco total",
-        "fr": "Système de fichiers D: : Disque total",
-        "it": "File system D:: Disco totale",
-        "nl": "Bestandssysteem D:: Schijf totaal",
-        "pl": "System plików D:: Dysk łącznie",
-        "pt": "Sistema de ficheiros D:: Disco total",
-        "ru": "Файловая система D:: Диск всего",
-        "uk": "Файлова система D:: Диск усього",
-        "zh-cn": "文件系统 D:：总磁盘"
+        "de": "Dateisystem D: Festplatte gesamt",
+        "en": "Filesystem D: Disk Total",
+        "es": "Sistema de archivos D: Disco total",
+        "fr": "Système de fichiers D : Disque total",
+        "it": "File system D: Disco totale",
+        "nl": "Bestandssysteem D: Schijf totaal",
+        "pl": "System plików D: Dysk łącznie",
+        "pt": "Sistema de ficheiros D: Disco total",
+        "ru": "Файловая система D: Диск всего",
+        "uk": "Файлова система D: Диск усього",
+        "zh-cn": "文件系统 D：总磁盘"
       },
       "desc": {
         "de": "Gilt nur für dieses zusätzliche Dateisystem; die Root-Festplatte steht unter disk.",
@@ -3915,17 +3915,17 @@
     "type": "state",
     "common": {
       "name": {
-        "de": "Dateisystem D:: Festplatte belegt",
-        "en": "Filesystem D:: Disk Used",
-        "es": "Sistema de archivos D:: Disco usado",
-        "fr": "Système de fichiers D: : Disque utilisé",
-        "it": "File system D:: Disco usato",
-        "nl": "Bestandssysteem D:: Schijf gebruikt",
-        "pl": "System plików D:: Dysk użyty",
-        "pt": "Sistema de ficheiros D:: Disco usado",
-        "ru": "Файловая система D:: Диск использовано",
-        "uk": "Файлова система D:: Диск використано",
-        "zh-cn": "文件系统 D:：已用磁盘"
+        "de": "Dateisystem D: Festplatte belegt",
+        "en": "Filesystem D: Disk Used",
+        "es": "Sistema de archivos D: Disco usado",
+        "fr": "Système de fichiers D : Disque utilisé",
+        "it": "File system D: Disco usato",
+        "nl": "Bestandssysteem D: Schijf gebruikt",
+        "pl": "System plików D: Dysk użyty",
+        "pt": "Sistema de ficheiros D: Disco usado",
+        "ru": "Файловая система D: Диск использовано",
+        "uk": "Файлова система D: Диск використано",
+        "zh-cn": "文件系统 D：已用磁盘"
       },
       "desc": {
         "de": "Gilt nur für dieses zusätzliche Dateisystem; die Root-Festplatte steht unter disk.",
@@ -3953,17 +3953,17 @@
     "type": "state",
     "common": {
       "name": {
-        "de": "Dateisystem D:: Lesegeschwindigkeit",
-        "en": "Filesystem D:: Read Speed",
-        "es": "Sistema de archivos D:: Velocidad de lectura",
-        "fr": "Système de fichiers D: : Vitesse de lecture",
-        "it": "File system D:: Velocità di lettura",
-        "nl": "Bestandssysteem D:: Leessnelheid",
-        "pl": "System plików D:: Prędkość odczytu",
-        "pt": "Sistema de ficheiros D:: Velocidade de leitura",
-        "ru": "Файловая система D:: Скорость чтения",
-        "uk": "Файлова система D:: Швидкість читання",
-        "zh-cn": "文件系统 D:：读取速度"
+        "de": "Dateisystem D: Lesegeschwindigkeit",
+        "en": "Filesystem D: Read Speed",
+        "es": "Sistema de archivos D: Velocidad de lectura",
+        "fr": "Système de fichiers D : Vitesse de lecture",
+        "it": "File system D: Velocità di lettura",
+        "nl": "Bestandssysteem D: Leessnelheid",
+        "pl": "System plików D: Prędkość odczytu",
+        "pt": "Sistema de ficheiros D: Velocidade de leitura",
+        "ru": "Файловая система D: Скорость чтения",
+        "uk": "Файлова система D: Швидкість читання",
+        "zh-cn": "文件系统 D：读取速度"
       },
       "desc": {
         "de": "Gilt nur für dieses zusätzliche Dateisystem; die Root-Festplatte steht unter disk.",
@@ -3991,17 +3991,17 @@
     "type": "state",
     "common": {
       "name": {
-        "de": "Dateisystem D:: Schreibgeschwindigkeit",
-        "en": "Filesystem D:: Write Speed",
-        "es": "Sistema de archivos D:: Velocidad de escritura",
-        "fr": "Système de fichiers D: : Vitesse d'écriture",
-        "it": "File system D:: Velocità di scrittura",
-        "nl": "Bestandssysteem D:: Schrijfsnelheid",
-        "pl": "System plików D:: Prędkość zapisu",
-        "pt": "Sistema de ficheiros D:: Velocidade de escrita",
-        "ru": "Файловая система D:: Скорость записи",
-        "uk": "Файлова система D:: Швидкість запису",
-        "zh-cn": "文件系统 D:：写入速度"
+        "de": "Dateisystem D: Schreibgeschwindigkeit",
+        "en": "Filesystem D: Write Speed",
+        "es": "Sistema de archivos D: Velocidad de escritura",
+        "fr": "Système de fichiers D : Vitesse d'écriture",
+        "it": "File system D: Velocità di scrittura",
+        "nl": "Bestandssysteem D: Schrijfsnelheid",
+        "pl": "System plików D: Prędkość zapisu",
+        "pt": "Sistema de ficheiros D: Velocidade de escrita",
+        "ru": "Файловая система D: Скорость записи",
+        "uk": "Файлова система D: Швидкість запису",
+        "zh-cn": "文件系统 D：写入速度"
       },
       "desc": {
         "de": "Gilt nur für dieses zusätzliche Dateisystem; die Root-Festplatte steht unter disk.",

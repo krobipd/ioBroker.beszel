@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 vi.mock("@iobroker/adapter-core", () => ({
@@ -13,6 +13,7 @@ vi.mock("@iobroker/adapter-core", () => ({
   },
 }));
 
+import { I18n } from "@iobroker/adapter-core";
 import {
   buildMetricDefs,
   bytesToGib,
@@ -2186,6 +2187,43 @@ describe("StateManager", () => {
         id => !(leafCommon(id, "7").name as { en: string }).en.endsWith("[7]"),
       );
       expect(nameless).to.deep.equal([]);
+    });
+
+    it("a Windows drive brings no second colon into the names, in no language", async () => {
+      const dir = join(__dirname, "../../admin/i18n");
+      const texts = readdirSync(dir).map(file => ({
+        lang: file.replace(".json", ""),
+        text: JSON.parse(readFileSync(join(dir, file), "utf8")) as Record<string, string>,
+      }));
+      expect(texts).to.have.length(11);
+      const translated = vi.mocked(I18n.getTranslatedObject);
+      const mocked = translated.getMockImplementation()!;
+      translated.mockImplementation(
+        (key, ...args) =>
+          Object.fromEntries(
+            texts.map(({ lang, text }) => [
+              lang,
+              args.reduce<string>((t, arg) => t.replace("%s", String(arg)), text[key]),
+            ]),
+          ) as ReturnType<typeof I18n.getTranslatedObject>,
+      );
+      try {
+        const stats: SystemStats = { ...testStats, efs: { "D:": { d: 1000, du: 400, rb: 1048576, wb: 1048576 } } };
+        await manager.updateSystem(testSystem, stats, [], allMetricsConfig());
+      } finally {
+        translated.mockImplementation(mocked);
+      }
+      const drive = "systems.my_server.filesystems.d";
+      expect(adapter.objects.get(drive)?.common.name).to.equal("D:");
+      const leaves = [...adapter.objects].filter(([id]) => id.startsWith(`${drive}.`));
+      expect(leaves).to.have.length(5);
+      for (const [id, { common }] of leaves) {
+        const names = Object.entries(common.name as Record<string, string>);
+        expect(names).to.have.length(11);
+        for (const [lang, name] of names) {
+          expect(name, `${id} ${lang}`).to.match(/^[^:\uFF1A]*D ?[:\uFF1A][^:\uFF1A]+$/);
+        }
+      }
     });
 
     it("a sensor, a fan, a battery and a GPU engine carry their explanation next to the Hub's name", async () => {
