@@ -69,7 +69,7 @@ Konfigurierbare Metriken (global für alle Systeme), gruppiert in Kategorien (Sy
 29. **Objekt-Auffrischung ≠ Wert-Schreiben (v0.14.1, LIVE-Fund)** — `applyMetrics` beantwortet zwei getrennte Fragen: gehört das OBJEKT in den Baum, und gibt es JETZT einen WERT.
 
 30. **Hub-benannte Objekte tragen `native.nameSource: "api"` (v0.14.2)** — Sensoren, Lüfter, Akkus, GPU-Engines und die Kanäle von Interfaces, GPUs, Dateisystemen und Containern heißen, wie Hub, Agent oder Betriebssystem sie nennen: einsprachig, oft gleich ihrer Kennung (`acpitz`, `eth0`).
-31. **Objekt-Inventar aus Fixtures (v0.14.2, Drahtform 0.20.0 seit 0.19.0)** — `npm run test:inventory` startet den Adapter im Wegwerf-Controller gegen einen Fake-Hub (`test/fixtures/inventory/hub.json` in der Drahtform eines Beszel-0.20.0-Hubs — json/v2-Nullen, `Info{}` bei pending/paused — mit elf Systemen über alle Geräteklassen; die vier ältesten behalten ihre Hub-Ids für die Aufstiegs-Suite); der Fake-Hub wertet `filter`/`sort`/`page`/`perPage` aus und antwortet auf einen unbekannten Filter mit 400; Poll-Intervall 10 s und Warten über zwei Polls, weil Mitglieder erst nach zwei Polls gehen.
+31. **Objekt-Inventar aus Fixtures (v0.14.2, Drahtform 0.20.0 seit 0.19.0)** — `npm run test:inventory` startet den Adapter im Wegwerf-Controller gegen einen Fake-Hub (`test/fixtures/inventory/hub.json` in der Drahtform eines Beszel-0.20.0-Hubs — json/v2-Nullen, `Info{}` bei pending/paused — mit elf Systemen über alle Geräteklassen; die vier ältesten behalten ihre Hub-Ids für die Aufstiegs-Suite); der Fake-Hub wertet `filter`/`sort`/`page`/`perPage` aus und antwortet auf einen unbekannten Filter mit 400; Poll-Intervall 10 s; das Warten endet an den Werten, die jeder Poll zuletzt schreibt, nach einem Aufstieg erst, wenn alles Zurückgezogene weg ist.
 32. **Beszel 0.19.0 (v0.15.0) + `upstream.json`** — Struct-Diff 0.18.8→0.19.0: vier REST-sichtbare Neuerungen, alle `available`-gated (älterer Hub erzeugt nichts).
 
 33. **Der Start-Schnappschuss ist der EINZIGE Objekt-Lesevorgang (v0.16.0)** — `knownStateIds`, `knownChannelIds` und `knownDeviceIds` kommen aus dem einen `getObjectListAsync` in `snapshotExistingStates()` und werden ab da mitgeführt: `ensureChannel` und `updateSystem` tragen ein, `dropCacheUnder` trägt aus, und jede spätere Frage „gibt es dieses Objekt“ wird daraus beantwortet (`cleanupMetrics`, `deleteChannelIfExists`, `noteStatesRemovedUnder`, `pruneDynamicChildren`, `getExistingSystemNames`).
@@ -118,5 +118,6 @@ Keine Test-Zahlen hier — `npx vitest run` ist die Wahrheit. Mutationstabelle: 
 Bootstrap-/Test-Nähte in `main.ts` (Client-/Manager-Fabriken, `require.main`, `setStateSafe`-Catch)
 und der dokumentiert unerreichbare Hostname-Wächter in `validateHubUrl`. Der https-Transport ist
 über ein eingebettetes, selbst signiertes Testzertifikat (gültig bis 2126) geprüft. Das Inventar
-hat drei Suiten: Inventar, Aufstiegs-Suite (mit `INVENTORY_PREVIOUS`) und älterer Hub (404 auf
-`zfs_pools` und die Monitor-Sammlungen).
+(`test/inventory.js`) trägt nur, was der Adapter weiß: den nachgebauten Hub (fester Port 18091, wie im Verbindungstest
+von `fleet.json`), dessen Schalter für die Flotten-Suiten, das Warten auf einen fertigen Poll und die eigene Suite
+„an older Hub“ (404 auf `zfs_pools` und die Monitor-Sammlungen); alles andere ist der Flotten-Master `test/inventory-core.js`.

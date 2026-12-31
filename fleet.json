@@ -29,6 +29,50 @@
       "url": "The address of the user's Hub is empty in a new instance, and without it there is no Hub to read, so the start ends as a settings error.",
       "username": "The e-mail of the user's Beszel login is empty in a new instance, and without it there is no Hub to read, so the start ends as a settings error.",
       "password": "The password of the user's Beszel login is empty in a new instance, and without it there is no Hub to read, so the start ends as a settings error."
+    },
+    "connectionTest": {
+      "command": "checkConnection",
+      "message": {
+        "url": "http://127.0.0.1:18091",
+        "username": "inventory",
+        "password": "inventory"
+      }
+    },
+    "groupSwitches": [
+      "metrics_loadAvg",
+      "metrics_cpuBreakdown",
+      "metrics_memoryDetails",
+      "metrics_swap",
+      "metrics_diskSpeed",
+      "metrics_extraFs",
+      "metrics_temperatureDetails",
+      "metrics_cpuCores",
+      "metrics_diskIo",
+      "metrics_networkInterfaces",
+      "metrics_gpuDetails",
+      "metrics_zfsDetails",
+      "metrics_servicesDetails",
+      "metrics_uptime",
+      "metrics_agentVersion",
+      "metrics_services",
+      "metrics_cpu",
+      "metrics_memory",
+      "metrics_disk",
+      "metrics_network",
+      "metrics_temperature",
+      "metrics_gpu",
+      "metrics_containers",
+      "metrics_battery",
+      "metrics_fans",
+      "metrics_zfs",
+      "metrics_smart",
+      "metrics_networkMonitors"
+    ],
+    "rename": true,
+    "rejectLogin": true,
+    "dropDevice": true,
+    "invalidSettings": {
+      "url": "ftp://127.0.0.1"
     }
   },
   "forumThread": "https://forum.iobroker.net/topic/84710/test-adapter-beszel-0.6"
