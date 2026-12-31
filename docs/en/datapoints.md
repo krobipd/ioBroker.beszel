@@ -191,7 +191,7 @@ battery is removed. A host without a battery gets no battery channel at all.
 for eMMC storage and Linux md RAID arrays — which the agent reads without smartctl — the wear or
 array state, which can also say `WARNING`. `UNKNOWN` means the agent could not judge the drive.
 `power_on_hours` and `power_cycles` count over the drive's whole life, not since the last boot.
-`temperature` and `capacity` only exist for drives that report them, and a text column the
+`temperature`, `capacity`, `power_on_hours` and `power_cycles` only exist for drives that report them, and a text column the
 drive did not fill stays empty rather than reporting something that looks like a measurement.
 
 The Hub refreshes SMART data once an hour by default (the agent setting `SMART_INTERVAL` changes

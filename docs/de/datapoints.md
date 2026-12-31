@@ -201,8 +201,8 @@ Akkus die Kinder löschen würde. Ein Rechner ohne Akku bekommt gar keinen Akku-
 bei eMMC-Speicher und Linux-md-RAIDs — die der Agent ohne smartctl liest — der Verschleiß- bzw.
 Array-Zustand, der auch `WARNING` sagen kann. `UNKNOWN` heißt, der Agent konnte das Laufwerk nicht
 beurteilen. `power_on_hours` und `power_cycles` zählen über die gesamte Lebensdauer des Laufwerks,
-nicht seit dem letzten Start. `temperature` und `capacity` gibt es nur für Laufwerke, die sie
-melden, und eine Textspalte, die das Laufwerk nicht gefüllt hat, bleibt leer, statt etwas zu melden,
+nicht seit dem letzten Start. `temperature`, `capacity`, `power_on_hours` und `power_cycles` gibt es
+nur für Laufwerke, die sie melden, und eine Textspalte, die das Laufwerk nicht gefüllt hat, bleibt leer, statt etwas zu melden,
 das wie ein Messwert aussieht.
 
 Der Hub frischt die SMART-Daten standardmäßig einmal pro Stunde auf (die Agent-Einstellung

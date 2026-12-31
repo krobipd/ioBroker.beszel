@@ -1834,11 +1834,30 @@ export class StateManager {
   }
 
   /**
+   * Write a count the member either has for good or never has: without one there is no
+   * datapoint, and an existing one is removed at once — the Hub's row names every column, a
+   * missing count is no dropped sample.
+   *
+   * @param id State id, namespace-relative.
+   * @param leaf Which leaf of {@link LEAF_COMMONS} it is.
+   * @param value The count, or `undefined` when the member has none.
+   */
+  private async setOrDrop(id: string, leaf: DynamicLeafId, value: number | undefined): Promise<void> {
+    if (value === undefined) {
+      await this.deleteStateIfKnown(id);
+    } else {
+      await this.setLeaf(id, leaf, value);
+    }
+  }
+
+  /**
    * v0.17.0 — SMART devices from the `smart_devices` collection. A text column the Hub
    * leaves empty reads `null`. Temperature and capacity are hardware a drive may not
    * report at all (a USB bridge without temperature, an eMMC module): their datapoints are
    * only created once there is a value — an existing one then reads `null` while the value
-   * is missing, instead of a 0 °C / 0 GB that looks like a measurement.
+   * is missing, instead of a 0 °C / 0 GB that looks like a measurement. Hours and cycles
+   * depend on the kind of drive, not on the moment: an eMMC module or a software RAID never
+   * has them, so a datapoint an older version filled with 0 goes.
    *
    * @param sysId State prefix (`systems.<safeName>`).
    * @param devices SMART records of THIS system (already filtered).
@@ -1861,8 +1880,8 @@ export class StateManager {
         await this.setLeaf(`${b}.interface`, "smartType", dev.type ?? null);
         await this.setOptionalState(`${b}.temperature`, "smartTemp", dev.temperature ?? null);
         await this.setOptionalState(`${b}.capacity`, "smartCapacity", bytesToGib(dev.capacity));
-        await this.setLeaf(`${b}.power_on_hours`, "smartHours", dev.hours ?? null);
-        await this.setLeaf(`${b}.power_cycles`, "smartCycles", dev.cycles ?? null);
+        await this.setOrDrop(`${b}.power_on_hours`, "smartHours", dev.hours);
+        await this.setOrDrop(`${b}.power_cycles`, "smartCycles", dev.cycles);
       },
     );
   }

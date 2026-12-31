@@ -1233,8 +1233,8 @@ describe("detail collections (v0.17.0)", () => {
       });
       expect(d?.temperature, "0 °C is 'not reported'").to.equal(undefined);
       expect(d?.capacity, "0 bytes is 'not reported'").to.equal(undefined);
-      expect(d?.hours, "a count stays a count").to.equal(0);
-      expect(d?.cycles).to.equal(0);
+      expect(d?.hours, "0 hours is 'not reported' (eMMC, software RAID)").to.equal(undefined);
+      expect(d?.cycles).to.equal(undefined);
       expect(d?.model).to.equal(undefined);
     });
   });

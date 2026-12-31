@@ -4739,17 +4739,25 @@ describe("detail collections (v0.17.0)", () => {
     expect(adapter.states.get("systems.my_server.smart.dev_sdb.serial")?.val).to.be.null;
   });
 
-  it("a drive that reports no temperature or capacity gets no such datapoint — 0 is the Hub's 'not reported'", async () => {
+  it("a drive that reports no temperature, capacity, hours or cycles gets no such datapoint — 0 is the Hub's 'not reported'", async () => {
     // The Hub writes every column; smartctl's missing temperature arrives as 0 (the Hub UI
-    // shows 'unknown' for it). Hours and cycles stay counts even at 0.
+    // shows 'unknown' for it), and so do the hours and cycles of an eMMC module.
     const bare: SystemExtras = {
-      smartDevices: [{ id: "s2", system: "sys-1", name: "/dev/sdb", state: "PASSED", hours: 0, cycles: 0 }],
+      smartDevices: [{ id: "s2", system: "sys-1", name: "/dev/sdb", state: "PASSED" }],
     };
     await manager.updateSystem(testSystem, poolStats(), [], cfg(), true, bare);
     expect(adapter.objects.has("systems.my_server.smart.dev_sdb.temperature")).to.be.false;
     expect(adapter.objects.has("systems.my_server.smart.dev_sdb.capacity")).to.be.false;
-    expect(adapter.states.get("systems.my_server.smart.dev_sdb.power_on_hours")?.val).to.equal(0);
-    expect(adapter.states.get("systems.my_server.smart.dev_sdb.power_cycles")?.val).to.equal(0);
+    expect(adapter.objects.has("systems.my_server.smart.dev_sdb.power_on_hours")).to.be.false;
+    expect(adapter.objects.has("systems.my_server.smart.dev_sdb.power_cycles")).to.be.false;
+
+    // An older version filled both with 0: they go with the first reading.
+    const id = "systems.my_server.smart.dev_sdb.power_on_hours";
+    adapter.objects.set(id, { type: "state", common: { name: "x", type: "number" }, native: {} });
+    const upgraded = new StateManager(adapter as never);
+    await upgraded.snapshotExistingStates();
+    await upgraded.updateSystem(testSystem, poolStats(), [], cfg(), true, bare);
+    expect(adapter.objects.has(id)).to.be.false;
 
     // Once reported, the datapoint exists; a later missing reading is null, not 0 °C.
     const hot: SystemExtras = {

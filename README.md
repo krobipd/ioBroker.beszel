@@ -314,6 +314,7 @@ beszel.0.
 - Fixed: a system renamed on the Hub keeps its datapoints with their history and settings — only its display name changes
 - Fixed: when the Hub refuses requests, the adapter waits as long as the Hub asks before it calls it again
 - Fixed: a start that fails is tried again by ioBroker instead of leaving an instance that runs but does nothing
+- Fixed: a drive that reports no power-on hours or power cycles (eMMC, software RAID) no longer shows 0
 - Fixed: read and write speed of additional filesystems showed no activity with Beszel 0.21.1 and newer
 - New: two settings decide whether a datapoint with a recording is deleted, and whether its recorded data goes too
 - New: missing or invalid settings show up as a notification in the admin, and the instance waits until they are corrected

@@ -933,9 +933,9 @@ export function coerceZfsPoolDetail(value: unknown): ZfsPoolDetail | null {
 /**
  * One `smart_devices` row → {@link SmartDevice}. The Hub writes EVERY column of the row
  * (`internal/hub/systems/system_smart.go`) — a value smartctl did not report arrives as 0
- * or "", never as a missing key. For temperature and capacity 0 means "not reported" (the
- * Hub's own UI shows "unknown" for them, `smart-table.tsx`), so they are only taken when
- * positive; power-on hours and power cycles stay a count even at 0, as the UI shows them.
+ * or "", never as a missing key. For all four numbers 0 means "not reported" — an eMMC module
+ * and a software RAID carry no hours and no cycles, and the Hub's own UI shows "N/A" for them
+ * since 0.22.0 (`smart-table.tsx`) — so they are only taken when positive.
  *
  * @param value Raw record from the collection
  */
@@ -984,10 +984,10 @@ export function coerceSmartDevice(value: unknown): SmartDevice | null {
   if (capacity !== null && capacity > 0) {
     device.capacity = capacity;
   }
-  if (hours !== null) {
+  if (hours !== null && hours > 0) {
     device.hours = hours;
   }
-  if (cycles !== null) {
+  if (cycles !== null && cycles > 0) {
     device.cycles = cycles;
   }
   return device;
