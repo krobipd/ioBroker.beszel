@@ -137,6 +137,45 @@ describe("info.systemsAllUp becomes info.systemsAllOnline", () => {
     expect(adapter.objects.get("enum.rooms.rack")).toMatchObject({ common: { members: ["hue.0.lamp", NEW] } });
   });
 
+  it("brings the room and the alias over in the next start when the last one ended after the delete", async () => {
+    const stopped = installation();
+    addRetired(stopped);
+    const write = stopped.setForeignObject.bind(stopped);
+    stopped.setForeignObject = (id: string, obj: unknown) =>
+      id.startsWith("enum.") || id.startsWith("alias.") ? Promise.reject(new Error("db closed")) : write(id, obj);
+    await stopped.onReady();
+    expect(stopped.objects.has(OLD), "the old datapoint is gone already").toBe(false);
+    expect(stopped.objects.get(NEW)).toHaveProperty("native.movedCarry.from", OLD);
+    expect(stopped.objects.get("alias.0.servers")).toMatchObject({ common: { alias: { id: OLD } } });
+
+    const next = installation();
+    for (const [id, obj] of stopped.objects) {
+      next.objects.set(id, structuredClone(obj));
+    }
+    await next.onReady();
+
+    expect(next.objects.get("enum.rooms.rack")).toMatchObject({ common: { members: ["hue.0.lamp", NEW] } });
+    expect(next.objects.get("alias.0.servers")).toMatchObject({ common: { alias: { id: NEW } } });
+    expect(next.objects.get(NEW)).not.toHaveProperty("native.movedCarry.from");
+  });
+
+  it("completes a move this version no longer has on its own list", async () => {
+    // An update that skips a version: the one in between began the move and is gone.
+    const adapter = installation();
+    const [from, to] = ["beszel.0.info.hubReachable", "beszel.0.info.connection"];
+    adapter.objects.set(from, {
+      type: "state",
+      common: { name: "Hub", type: "boolean", role: "indicator", read: true, write: false },
+      native: { movingTo: to, movingFill: true },
+    });
+    adapter.objects.set("enum.rooms.rack", { type: "enum", common: { name: "Rack", members: [from] } });
+
+    await adapter.onReady();
+
+    expect(adapter.objects.has(from)).toBe(false);
+    expect(adapter.objects.get("enum.rooms.rack")).toMatchObject({ common: { members: [to] } });
+  });
+
   it("leaves a fresh installation alone", async () => {
     const adapter = installation();
 
