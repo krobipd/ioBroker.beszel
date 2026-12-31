@@ -319,6 +319,7 @@ beszel.0.
 - New: missing or invalid settings show up as a notification in the admin, and the instance waits until they are corrected
 - New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
+- Improved: a Hub that keeps answering with errors is asked less often, at most every 5 minutes, until it answers properly again
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
 - Changed: a script may run the connection test against the Hub address from the settings; any other address stays reserved for the admin UI
 - Changed: `info.status` keeps the last status while the Hub cannot be reached — `info.online` shows the outage; the value `unknown` is gone

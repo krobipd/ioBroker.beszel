@@ -108,7 +108,8 @@ function internalOf(adapter: BeszelAdapter): {
   lastSystemCount: number;
   lastErrorCode: string;
   authFailCount: number;
-  authRetryAt: number;
+  errorCount: number;
+  pollRetryAt: number;
   failedSystems: Set<string>;
   systemDetails: Map<string, SystemDetails> | null;
   detailsAttempted: Set<string>;
@@ -1052,17 +1053,17 @@ describe("BeszelAdapter poll — error classification routing", () => {
 
     for (let n = 1; n <= 3; n++) {
       i.log.error.mockClear();
-      i.authRetryAt = 0; // step over the back-off — this test is about the log lines
+      i.pollRetryAt = 0; // step over the back-off — this test is about the log lines
       await i.poll();
       expect(client.invalidateToken).toHaveBeenCalled();
       expect(i.log.error).toHaveBeenCalledWith(expect.stringContaining("Login to the Beszel Hub failed"));
     }
     i.log.error.mockClear();
-    i.authRetryAt = 0;
+    i.pollRetryAt = 0;
     await i.poll(); // 4th
     expect(i.log.error).toHaveBeenCalledWith(expect.stringContaining("suppressing further login errors"));
     i.log.error.mockClear();
-    i.authRetryAt = 0;
+    i.pollRetryAt = 0;
     await i.poll(); // 5th
     expect(i.log.error).not.toHaveBeenCalled();
     expect(i.log.debug).toHaveBeenCalledWith(expect.stringContaining("Login still failing (attempt 5)"));
@@ -1087,6 +1088,52 @@ describe("BeszelAdapter poll — error classification routing", () => {
     }
   });
 
+  it("asks a Hub that keeps answering with errors less often, at most 5 minutes apart", async () => {
+    const { adapter, client } = await setupReady({ pollInterval: 60 });
+    const i = internalOf(adapter);
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    try {
+      client.getSystems.mockRejectedValue(errnoError("HTTP 500", "HTTP_ERROR"));
+      await i.poll();
+      await i.poll();
+      expect(i.pollRetryAt, "no back-off before the third failure").toBe(0);
+      await i.poll();
+      expect(i.pollRetryAt).toBe(now + 60_000);
+
+      client.getSystems.mockClear();
+      await i.poll(); // inside the back-off
+      expect(client.getSystems).not.toHaveBeenCalled();
+
+      for (let n = 0; n < 5; n++) {
+        now = i.pollRetryAt;
+        await i.poll();
+      }
+      expect(i.pollRetryAt - now, "capped at 5 minutes").toBe(5 * 60 * 1000);
+
+      client.getSystems.mockResolvedValue([makeSystem()]);
+      now = i.pollRetryAt;
+      await i.poll();
+      expect(i.errorCount).toBe(0);
+      expect(i.pollRetryAt).toBe(0);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("asks with every poll while nobody answers, and leaves a 429 to its own waiting time", async () => {
+    for (const code of ["ECONNREFUSED", "ETIMEDOUT", "RATE_LIMITED"]) {
+      const { adapter, client } = await setupReady();
+      const i = internalOf(adapter);
+      client.getSystems.mockRejectedValue(errnoError("no", code));
+      client.getSystems.mockClear();
+      for (let n = 0; n < 5; n++) {
+        await i.poll();
+      }
+      expect(client.getSystems, code).toHaveBeenCalledTimes(5);
+    }
+  });
+
   it("stops sending the password every poll once the login keeps failing (1, 2, 4 … intervals, at most 15 min)", async () => {
     const { adapter, client } = await setupReady({ pollInterval: 60 });
     const i = internalOf(adapter);
@@ -1096,9 +1143,9 @@ describe("BeszelAdapter poll — error classification routing", () => {
       client.getSystems.mockRejectedValue(errnoError("400", "AUTH_FAILED"));
       await i.poll();
       await i.poll();
-      expect(i.authRetryAt, "no back-off before the third failure").toBe(0);
+      expect(i.pollRetryAt, "no back-off before the third failure").toBe(0);
       await i.poll(); // third failure: wait one interval
-      expect(i.authRetryAt).toBe(now + 60_000);
+      expect(i.pollRetryAt).toBe(now + 60_000);
 
       client.getSystems.mockClear();
       await i.poll(); // inside the back-off
@@ -1107,19 +1154,19 @@ describe("BeszelAdapter poll — error classification routing", () => {
       now += 60_000;
       await i.poll(); // fourth failure: two intervals
       expect(client.getSystems).toHaveBeenCalled();
-      expect(i.authRetryAt).toBe(now + 120_000);
+      expect(i.pollRetryAt).toBe(now + 120_000);
 
       for (let n = 0; n < 10; n++) {
-        now = i.authRetryAt;
+        now = i.pollRetryAt;
         await i.poll();
       }
-      expect(i.authRetryAt - now, "capped at 15 minutes").toBe(15 * 60 * 1000);
+      expect(i.pollRetryAt - now, "capped at 15 minutes").toBe(15 * 60 * 1000);
 
       client.getSystems.mockResolvedValue([makeSystem()]);
-      now = i.authRetryAt;
+      now = i.pollRetryAt;
       await i.poll();
       expect(i.authFailCount).toBe(0);
-      expect(i.authRetryAt).toBe(0);
+      expect(i.pollRetryAt).toBe(0);
     } finally {
       clock.mockRestore();
     }

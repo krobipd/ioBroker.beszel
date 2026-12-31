@@ -32,7 +32,7 @@ src/lib/{datapoint-move,enum-carry,err-text,data-file,object-removal,start-failu
 1. **HTTP über Node.js-Bordmittel** — (`node:http`/`node:https`) — der REST-Client braucht keinen externen HTTP-Client.
 2. **Token in Memory** — nie in ioBroker States gespeichert; Erneuerung bei `min(exp − 5 min, Anmeldung + 23 h)` (JWT-Claim `exp`, ohne lesbares `exp` 23 h).
 3. **Error-Dedup** — `classifyError` + `lastErrorCode`, wiederkehrende Fehler nur debug
-4. **Auth-Backoff** — ab dem dritten Anmeldefehler Versuche im Abstand von 1, 2, 4 … Poll-Intervallen, gedeckelt bei 15 min; Reset bei Erfolg oder Neustart.
+4. **Auth-Backoff** — ab dem dritten Anmeldefehler Versuche im Abstand von 1, 2, 4 … Poll-Intervallen, gedeckelt bei 15 min; Reset bei Erfolg oder Neustart. Antwortet der Hub dreimal in Folge mit einem anderen Fehler (5xx, 403, 404, ungültige Antwort), gilt derselbe Abstand, gedeckelt bei 5 min; `NETWORK`/`TIMEOUT` fragen in jedem Poll weiter, eine 429 trägt ihre eigene Frist (Design 66).
 5. **Empty-Systems-Guard** — leere API-Antwort löscht NICHT alle Geräte (Baum + Zusammenfassung unangetastet, v0.13.0 krobi); davor greift Design 51.
 6. **Metric-Cleanup** — deaktivierte Metriken werden beim Start gelöscht
 7. **Channel-basierter State-Tree** — States in Channels organisiert (info, cpu, memory, disk, network, temperature, battery)

@@ -91,6 +91,9 @@ Several Beszel Hubs work too: create one instance of the adapter for each Hub.
   authentication, or password login switched off on the Hub. After three failures the adapter
   retries at growing intervals, at most every 15 minutes, instead of sending the password every
   poll.
+- **The Hub keeps answering with errors** (or a reverse proxy in front of it does). After three
+  failures the adapter asks at growing intervals too, at most every 5 minutes. A Hub that cannot be
+  reached at all is still asked with every poll, so its return shows at once.
 - **A sensor, fan, GPU, filesystem, container or any other group member disappears.** Its
   datapoints are removed once it has been missing in two consecutive polls — a single hiccup does
   not clear anything.

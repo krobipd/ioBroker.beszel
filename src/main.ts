@@ -54,6 +54,12 @@ const NATIVE_KEY_MIGRATIONS: NativeKeyMigration[] = [
 /** Longest pause between two login attempts once the login keeps failing. */
 const AUTH_BACKOFF_MAX_MS = 15 * 60 * 1000;
 
+/** Longest pause between two polls of a Hub that keeps answering with errors — it may be back any minute. */
+const ERROR_BACKOFF_MAX_MS = 5 * 60 * 1000;
+
+/** The failures in a row before a back-off starts. */
+const BACKOFF_FROM_FAILURE = 3;
+
 /** Error classes that mean "the login itself failed" — they share the auth back-off. */
 const AUTH_ERROR_CODES: ReadonlySet<string> = new Set([
   "UNAUTHORIZED",
@@ -158,13 +164,16 @@ export class BeszelAdapter extends utils.Adapter {
   /** L3: warn once when the container fetch starts failing (403 / transient), trace thereafter. */
   private containersUnavailable = false;
   private authFailCount = 0;
+  /** Polls in a row the Hub answered with an error other than a refused login. */
+  private errorCount = 0;
   /**
-   * Once the login has failed three times, the next attempt waits (1, 2, 4 … poll
-   * intervals, at most 15 minutes) instead of sending the password every poll — the Hub
-   * rate-limits logins, and with one-time-password login on every attempt leaves an MFA
-   * record behind.
+   * No poll before this time. Once the login has failed three times, the next attempt
+   * waits (1, 2, 4 … poll intervals, at most 15 minutes) instead of sending the password
+   * every poll — the Hub rate-limits logins, and with one-time-password login on every
+   * attempt leaves an MFA record behind. A Hub that keeps answering with errors is asked
+   * at growing intervals too, at most 5 minutes apart.
    */
-  private authRetryAt = 0;
+  private pollRetryAt = 0;
   /** The poll interval in ms (for the auth back-off). */
   private pollIntervalMs = 60_000;
   /**
@@ -700,10 +709,10 @@ export class BeszelAdapter extends utils.Adapter {
     // v0.4.4 (E1): poll-entry anchor with last-error-context + system count.
     this.log.debug(`poll: starting (lastErrorCode='${this.lastErrorCode}', lastSystemCount=${this.lastSystemCount})`);
 
-    if (Date.now() < this.authRetryAt) {
-      // The login keeps failing: wait for the back-off instead of sending the password
-      // again. The offline markers were written when the failure happened.
-      this.log.debug(`poll: login back-off, next attempt in ${this.authRetryAt - Date.now()}ms`);
+    if (Date.now() < this.pollRetryAt) {
+      // The login or the Hub keeps failing: wait for the back-off instead of asking again.
+      // The offline markers were written when the failure happened.
+      this.log.debug(`poll: back-off, next attempt in ${this.pollRetryAt - Date.now()}ms`);
       return;
     }
 
@@ -882,7 +891,8 @@ export class BeszelAdapter extends utils.Adapter {
 
       this.lastSystemCount = systems.length;
       this.authFailCount = 0;
-      this.authRetryAt = 0;
+      this.errorCount = 0;
+      this.pollRetryAt = 0;
 
       // Clear error state on success. A Hub that was merely unreachable is a state
       // (info.connection carries it), so its return is not news either.
@@ -1134,6 +1144,18 @@ export class BeszelAdapter extends utils.Adapter {
   }
 
   /**
+   * Holds the next poll back once a failure repeats: 1, 2, 4 … poll intervals from the third one on.
+   *
+   * @param failures How often it failed in a row.
+   * @param maxMs The longest pause.
+   */
+  private backOff(failures: number, maxMs: number): void {
+    if (failures >= BACKOFF_FROM_FAILURE) {
+      this.pollRetryAt = Date.now() + Math.min(this.pollIntervalMs * 2 ** (failures - BACKOFF_FROM_FAILURE), maxMs);
+    }
+  }
+
+  /**
    * N5: classify a failed poll and log it at the right level (dedup repeats to
    * debug, hint FORBIDDEN/RATE_LIMITED, escalate then suppress repeated auth
    * failures) and mark the connection state offline. Extracted from `poll` so
@@ -1169,10 +1191,7 @@ export class BeszelAdapter extends utils.Adapter {
       } else {
         this.log.debug(`Login still failing (attempt ${this.authFailCount}): ${errMsg}`);
       }
-      if (this.authFailCount >= 3) {
-        const waitMs = Math.min(this.pollIntervalMs * 2 ** (this.authFailCount - 3), AUTH_BACKOFF_MAX_MS);
-        this.authRetryAt = Date.now() + waitMs;
-      }
+      this.backOff(this.authFailCount, AUTH_BACKOFF_MAX_MS);
     } else if (transient) {
       this.log.debug(`Beszel Hub not reachable (${errorCode}): ${errMsg}`);
     } else if (isRepeat) {
@@ -1201,6 +1220,14 @@ export class BeszelAdapter extends utils.Adapter {
       // keep it at debug; the error-level line carries only the error class.
       this.log.error(`Poll failed (${errorCode})`);
       this.log.debug(`Poll failed: ${errMsg}`);
+    }
+
+    // A Hub nobody reaches is asked again with every poll, so its return shows at once, and
+    // a 429 carries the Hub's own waiting time (the client keeps it). Any other error is an
+    // answer: asking for more of them in the same rhythm helps nobody.
+    if (!AUTH_ERROR_CODES.has(errorCode) && !transient && errorCode !== "RATE_LIMITED") {
+      this.errorCount++;
+      this.backOff(this.errorCount, ERROR_BACKOFF_MAX_MS);
     }
 
     // L1: fire-and-forget via setStateSafe — this runs in the catch of the un-awaited

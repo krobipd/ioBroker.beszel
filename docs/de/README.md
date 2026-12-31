@@ -97,6 +97,10 @@ Mehrere Beszel-Hubs gehen auch: Für jeden Hub eine eigene Instanz des Adapters 
   Passwort, Mehr-Faktor-Anmeldung, oder Passwort-Anmeldung am Hub abgeschaltet. Nach drei
   Fehlversuchen versucht es der Adapter in wachsenden Abständen, höchstens alle 15 Minuten, statt
   bei jeder Abfrage das Passwort zu schicken.
+- **Der Hub antwortet immer wieder mit Fehlern** (oder ein Reverse-Proxy davor). Nach drei
+  Fehlversuchen fragt der Adapter auch hier in wachsenden Abständen, höchstens alle 5 Minuten. Ein
+  Hub, der gar nicht erreichbar ist, wird weiter bei jeder Abfrage gefragt, damit seine Rückkehr
+  sofort sichtbar ist.
 - **Ein Sensor, Lüfter, eine GPU, ein Dateisystem, Container oder ein anderes Gruppenmitglied
   verschwindet.** Die zugehörigen Datenpunkte werden entfernt, sobald es in zwei aufeinander
   folgenden Abfragen fehlt — ein einzelner Aussetzer räumt nichts ab.
