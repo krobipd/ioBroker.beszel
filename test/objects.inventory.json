@@ -427,7 +427,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.backup_nas.info.arch"
@@ -762,8 +780,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -1410,7 +1428,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.build_vm.info.arch"
@@ -1819,8 +1855,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -2448,8 +2484,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -4249,7 +4285,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.gaming_pc.info.arch"
@@ -4584,8 +4638,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -8059,7 +8113,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.homelab_server.info.arch"
@@ -8468,8 +8540,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -9056,10 +9128,10 @@
       "read": true,
       "write": false,
       "states": {
-        "icmp": "ICMP (ping)",
-        "tcp": "TCP",
-        "http": "HTTP",
-        "dns": "DNS"
+        "icmp": "Ping (ICMP echo)",
+        "tcp": "TCP connection",
+        "http": "HTTP request",
+        "dns": "DNS query"
       }
     },
     "native": {},
@@ -9527,10 +9599,10 @@
       "read": true,
       "write": false,
       "states": {
-        "icmp": "ICMP (ping)",
-        "tcp": "TCP",
-        "http": "HTTP",
-        "dns": "DNS"
+        "icmp": "Ping (ICMP echo)",
+        "tcp": "TCP connection",
+        "http": "HTTP request",
+        "dns": "DNS query"
       }
     },
     "native": {},
@@ -9998,10 +10070,10 @@
       "read": true,
       "write": false,
       "states": {
-        "icmp": "ICMP (ping)",
-        "tcp": "TCP",
-        "http": "HTTP",
-        "dns": "DNS"
+        "icmp": "Ping (ICMP echo)",
+        "tcp": "TCP connection",
+        "http": "HTTP request",
+        "dns": "DNS query"
       }
     },
     "native": {},
@@ -10465,7 +10537,7 @@
         "zh-cn": "监视器连接的端口；仅 TCP 监视器有此项。"
       },
       "type": "number",
-      "role": "value",
+      "role": "info.port",
       "read": true,
       "write": false
     },
@@ -10506,10 +10578,10 @@
       "read": true,
       "write": false,
       "states": {
-        "icmp": "ICMP (ping)",
-        "tcp": "TCP",
-        "http": "HTTP",
-        "dns": "DNS"
+        "icmp": "Ping (ICMP echo)",
+        "tcp": "TCP connection",
+        "http": "HTTP request",
+        "dns": "DNS query"
       }
     },
     "native": {},
@@ -10973,7 +11045,7 @@
         "zh-cn": "监视器连接的端口；仅 TCP 监视器有此项。"
       },
       "type": "number",
-      "role": "value",
+      "role": "info.port",
       "read": true,
       "write": false
     },
@@ -11014,10 +11086,10 @@
       "read": true,
       "write": false,
       "states": {
-        "icmp": "ICMP (ping)",
-        "tcp": "TCP",
-        "http": "HTTP",
-        "dns": "DNS"
+        "icmp": "Ping (ICMP echo)",
+        "tcp": "TCP connection",
+        "http": "HTTP request",
+        "dns": "DNS query"
       }
     },
     "native": {},
@@ -12577,7 +12649,15 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "sat": "SATA drive",
+        "ata": "SATA drive",
+        "scsi": "SCSI or SAS drive",
+        "nvme": "NVMe drive",
+        "emmc": "eMMC memory",
+        "mdraid": "Linux software RAID"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.homelab_server.smart.dev_nvme0n1.interface"
@@ -12891,7 +12971,15 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "sat": "SATA drive",
+        "ata": "SATA drive",
+        "scsi": "SCSI or SAS drive",
+        "nvme": "NVMe drive",
+        "emmc": "eMMC memory",
+        "mdraid": "Linux software RAID"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.homelab_server.smart.dev_sda.interface"
@@ -13534,10 +13622,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -13581,8 +13669,8 @@
       "read": true,
       "write": false,
       "states": {
-        "zfs": "ZFS",
-        "btrfs": "btrfs"
+        "zfs": "ZFS pool",
+        "btrfs": "Btrfs filesystem"
       }
     },
     "native": {},
@@ -13917,10 +14005,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -14086,10 +14174,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -14601,10 +14689,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -14648,8 +14736,8 @@
       "read": true,
       "write": false,
       "states": {
-        "zfs": "ZFS",
-        "btrfs": "btrfs"
+        "zfs": "ZFS pool",
+        "btrfs": "Btrfs filesystem"
       }
     },
     "native": {},
@@ -14984,10 +15072,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -15561,7 +15649,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.legacy_pi.info.arch"
@@ -15896,8 +16002,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -17903,7 +18009,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.macbook_air.info.arch"
@@ -18201,8 +18325,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -19201,7 +19325,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.media_server.info.arch"
@@ -19610,8 +19752,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -19801,8 +19943,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -19878,7 +20020,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.office_laptop.info.arch"
@@ -20213,8 +20373,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -21846,7 +22006,25 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "x86_64": "Intel/AMD, 64-bit",
+        "amd64": "Intel/AMD, 64-bit",
+        "i386": "Intel/AMD, 32-bit",
+        "i686": "Intel/AMD, 32-bit",
+        "aarch64": "ARM, 64-bit",
+        "arm64": "ARM, 64-bit",
+        "armv5tel": "ARM, 32-bit",
+        "armv6l": "ARM, 32-bit",
+        "armv7l": "ARM, 32-bit",
+        "armv8l": "ARM, 32-bit",
+        "arm": "ARM, 32-bit",
+        "riscv64": "RISC-V, 64-bit",
+        "ppc64le": "IBM POWER, 64-bit",
+        "mips": "MIPS processor",
+        "mips64": "MIPS processor",
+        "mipsle": "MIPS processor"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.podman_host.info.arch"
@@ -22255,8 +22433,8 @@
       "read": true,
       "write": false,
       "states": {
-        "up": "Online",
-        "down": "Offline",
+        "up": "Up",
+        "down": "Down",
         "paused": "Paused",
         "pending": "Pending"
       }
@@ -23004,7 +23182,15 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "sat": "SATA drive",
+        "ata": "SATA drive",
+        "scsi": "SCSI or SAS drive",
+        "nvme": "NVMe drive",
+        "emmc": "eMMC memory",
+        "mdraid": "Linux software RAID"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.podman_host.smart.dev_md0.interface"
@@ -23318,7 +23504,15 @@
       "type": "string",
       "role": "text",
       "read": true,
-      "write": false
+      "write": false,
+      "states": {
+        "sat": "SATA drive",
+        "ata": "SATA drive",
+        "scsi": "SCSI or SAS drive",
+        "nvme": "NVMe drive",
+        "emmc": "eMMC memory",
+        "mdraid": "Linux software RAID"
+      }
     },
     "native": {},
     "_id": "beszel.0.systems.podman_host.smart.dev_mmcblk0.interface"
@@ -23867,10 +24061,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -23914,8 +24108,8 @@
       "read": true,
       "write": false,
       "states": {
-        "zfs": "ZFS",
-        "btrfs": "btrfs"
+        "zfs": "ZFS pool",
+        "btrfs": "Btrfs filesystem"
       }
     },
     "native": {},
@@ -24134,10 +24328,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -24343,10 +24537,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -24390,8 +24584,8 @@
       "read": true,
       "write": false,
       "states": {
-        "zfs": "ZFS",
-        "btrfs": "btrfs"
+        "zfs": "ZFS pool",
+        "btrfs": "Btrfs filesystem"
       }
     },
     "native": {},
@@ -24610,10 +24804,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",
@@ -24779,10 +24973,10 @@
       "read": true,
       "write": false,
       "states": {
-        "ONLINE": "Online",
+        "ONLINE": "Working normally",
         "DEGRADED": "Degraded",
         "FAULTED": "Faulted",
-        "OFFLINE": "Offline",
+        "OFFLINE": "Taken offline",
         "REMOVED": "Removed",
         "UNAVAIL": "Unavailable",
         "SUSPENDED": "Suspended",

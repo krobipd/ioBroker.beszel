@@ -42,6 +42,8 @@ export interface MetricDef {
   unit?: string;
   /** common.role override (defaults per kind). */
   role?: string;
+  /** `common.states` of a value that is one of a known set, resolved when the common is built. */
+  states?: () => Record<string, string>;
   /** Gate state creation on data shape; default is always-available. */
   available?: (stats: SystemStats | undefined, system: BeszelSystem) => boolean;
   /**
@@ -123,12 +125,55 @@ export function vdevStates(): Record<string, string> {
 
 /** `common.states` hint of a network monitor's protocol — the four probes Beszel 0.20.0 runs. */
 export function monitorProtocolStates(): Record<string, string> {
-  return { icmp: "ICMP (ping)", tcp: "TCP", http: "HTTP", dns: "DNS" };
+  return { icmp: tState("protoIcmp"), tcp: tState("protoTcp"), http: tState("protoHttp"), dns: tState("protoDns") };
 }
 
 /** `common.states` hint of `zfs.<pool>.pool_type` — the storage stack behind the pool. */
 export function poolTypeStates(): Record<string, string> {
-  return { zfs: "ZFS", btrfs: "btrfs" };
+  return { zfs: tState("poolZfs"), btrfs: tState("poolBtrfs") };
+}
+
+/**
+ * `common.states` hint of `smart.<drive>.interface`: the smartctl device types of the three
+ * protocols Beszel reads (`agent/smart_parse.go`) and the two it reads itself
+ * (`agent/emmc_linux.go`, `agent/mdraid_linux.go`). A drive behind a USB bridge or a RAID
+ * controller reports more types (`usbjmicron`, `megaraid,0`): they land unchanged.
+ */
+export function driveInterfaceStates(): Record<string, string> {
+  return {
+    sat: tState("driveSat"),
+    ata: tState("driveSat"),
+    scsi: tState("driveScsi"),
+    nvme: tState("driveNvme"),
+    emmc: tState("driveEmmc"),
+    mdraid: tState("driveMdraid"),
+  };
+}
+
+/**
+ * `common.states` hint of `info.arch`: what the kernel calls the processors Beszel ships an
+ * agent for (`.goreleaser.yml`), plus Go's own names — the agent falls back to those
+ * (`agent/system.go`). Another word lands unchanged.
+ */
+export function archStates(): Record<string, string> {
+  return {
+    x86_64: tState("archX64"),
+    amd64: tState("archX64"),
+    i386: tState("archX86"),
+    i686: tState("archX86"),
+    aarch64: tState("archArm64"),
+    arm64: tState("archArm64"),
+    armv5tel: tState("archArm32"),
+    armv6l: tState("archArm32"),
+    armv7l: tState("archArm32"),
+    armv8l: tState("archArm32"),
+    arm: tState("archArm32"),
+    riscv64: tState("archRiscv64"),
+    ppc64le: tState("archPpc64"),
+    mips: tState("archMips"),
+    mips64: tState("archMips"),
+    mipsle: tState("archMips"),
+  };
 }
 
 /**
@@ -688,7 +733,7 @@ export function commonFor(def: MetricDef): ioBroker.StateCommon {
     case "percent":
       return percentCommon(name, def.role, desc);
     case "text":
-      return textCommon(name, def.role ?? "text", desc);
+      return { ...textCommon(name, def.role ?? "text", desc), ...(def.states ? { states: def.states() } : {}) };
     case "bool":
       return boolCommon(name, def.role ?? "indicator", desc);
     default:
@@ -792,7 +837,10 @@ export const LEAF_COMMONS = {
   smartSerial: (member = "") => textCommon(tName("smartSerial", member), "info.serial", tDesc("descSmartSerial")),
   smartFirmware: (member = "") =>
     textCommon(tName("smartFirmware", member), "info.firmware", tDesc("descSmartFirmware")),
-  smartType: (member = "") => textCommon(tName("smartType", member), "text", tDesc("descSmartType")),
+  smartType: (member = "") => ({
+    ...textCommon(tName("smartType", member), "text", tDesc("descSmartType")),
+    states: driveInterfaceStates(),
+  }),
   smartTemp: (member = "") => numCommon(tName("smartTemp", member), "°C", "value.temperature", tDesc("descSmartTemp")),
   smartCapacity: (member = "") => numCommon(tName("smartCapacity", member), "GB", "value", tDesc("descSmartCapacity")),
   smartHours: (member = "") => numCommon(tName("smartHours", member), "h", "time.span", tDesc("descSmartHours")),
@@ -816,7 +864,8 @@ export const LEAF_COMMONS = {
     states: monitorProtocolStates(),
   }),
   monitorTarget: (member = "") => textCommon(tName("monitorTarget", member), "text", tDesc("descMonitorTarget")),
-  monitorPort: (member = "") => numCommon(tName("monitorPort", member), undefined, "value", tDesc("descMonitorPort")),
+  monitorPort: (member = "") =>
+    numCommon(tName("monitorPort", member), undefined, "info.port", tDesc("descMonitorPort")),
   monitorInterval: (member = "") =>
     numCommon(tName("monitorInterval", member), "s", "value.interval", tDesc("descMonitorInterval")),
   monitorEnabled: (member = "") =>
@@ -1087,6 +1136,7 @@ export function buildMetricDefs(): MetricDef[] {
       nameKey: "arch",
       descKey: "descArch",
       kind: "text",
+      states: archStates,
       available: (_st, s) => s.details?.arch != null,
       extract: s => s.details?.arch ?? null,
     },

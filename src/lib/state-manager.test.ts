@@ -4140,6 +4140,25 @@ describe("StateManager", () => {
       expect(commonFor(defs.find(d => d.id === "info.podman")!).role).to.equal("indicator");
     });
 
+    it("a value from a known set carries a label instead of standing there as an identifier", () => {
+      expect(leafCommon("smartType").states).to.include({ sat: "driveSat", nvme: "driveNvme", mdraid: "driveMdraid" });
+      expect(leafCommon("monitorProtocol").states).to.deep.equal({
+        icmp: "protoIcmp",
+        tcp: "protoTcp",
+        http: "protoHttp",
+        dns: "protoDns",
+      });
+      expect(leafCommon("zfsPoolType").states).to.deep.equal({ zfs: "poolZfs", btrfs: "poolBtrfs" });
+      const defs = buildMetricDefs();
+      const arch = commonFor(defs.find(d => d.id === "info.arch")!);
+      expect(arch.states).to.include({ x86_64: "archX64", aarch64: "archArm64", arm64: "archArm64" });
+      expect(commonFor(defs.find(d => d.id === "info.kernel")!)).to.not.have.property("states");
+    });
+
+    it("the port of a monitor has its catalog role", () => {
+      expect(leafCommon("monitorPort").role).to.equal("info.port");
+    });
+
     it("a GPU without a vendor name falls back to its own id", async () => {
       const stats = { ...testStats, g: { gpu7: { u: 30 } } };
       await manager.updateSystem(testSystem, stats, [], allMetricsConfig({ metrics_gpu: true }));
