@@ -2440,6 +2440,21 @@ describe("StateManager", () => {
       expect(adapter.objects.get(id)?.common.name).to.have.property("en", "zfsHealth[new label]");
     });
 
+    it("a member the Hub renames while the adapter runs gets its new name, and older details do not take it back", async () => {
+      const cfg = allMetricsConfig({ metrics_zfsDetails: true });
+      const key = "b:7e1c9a3b";
+      const pool = (n: string): SystemStats => ({ ...testStats, z: { [key]: { n, d: 100, du: 50, h: "ONLINE" } } });
+      const details = { zfsPools: [{ id: "p1", system: "sys001", name: key, vdevs: [], datasets: [] }] };
+      const names = (): unknown[] =>
+        [...adapter.objects]
+          .filter(([k]) => /\.zfs\.[^.]+(\.health)?$/.test(k))
+          .map(([, o]) => (typeof o.common.name === "string" ? o.common.name : (o.common.name as { en: string }).en));
+      await manager.updateSystem(testSystem, pool("old label"), [], cfg, true, details);
+      expect(names()).to.have.members(["old label", "zfsHealth[old label]"]);
+      await manager.updateSystem(testSystem, pool("new label"), [], cfg, true, details);
+      expect(names()).to.have.members(["new label", "zfsHealth[new label]"]);
+    });
+
     it("the group CHANNELS are refreshed too when the system has no stats", async () => {
       // The channels the adapter names itself (containers, sensors, cores, …) ride the
       // same path — without this they keep the name they were created with.
@@ -4490,6 +4505,25 @@ describe("StateManager", () => {
       expect([...fsIds].some(id => /^mnt_data__[0-9a-f]{6}$/.test(id))).to.equal(true);
       expect(fsIds.size).to.equal(2); // both members present — neither overwrote the other
     });
+
+    it("a member with a suffix keeps its datapoints while the other one is not mounted", async () => {
+      const both = { "/mnt/data": { d: 100, du: 10 }, "/mnt-data": { d: 200, du: 20 } };
+      const run = (efs: SystemStats["efs"]): Promise<void> =>
+        manager.updateSystem(testSystem, { ...testStats, efs }, [], allMetricsConfig());
+      const used = (): Record<string, unknown> =>
+        Object.fromEntries(
+          [...adapter.states].filter(([k]) => /filesystems\..*\.disk_used$/.test(k)).map(([k, v]) => [k, v.val]),
+        );
+      await run(both);
+      const before = used();
+      expect(Object.values(before)).to.have.members([10, 20]);
+      for (const alone of ["/mnt/data", "/mnt-data"] as const) {
+        await run({ [alone]: both[alone] });
+        expect(used(), alone).to.deep.equal(before);
+        await run(both);
+        expect(used(), alone).to.deep.equal(before);
+      }
+    });
   });
 
   // -----------------------------------------------------------------------
@@ -5465,7 +5499,6 @@ describe("StateManager — v0.19.0 wire and tree rules", () => {
           id: "z1",
           system: "sys001",
           name: "b:x",
-          displayName: "data",
           vdevs: [{ name: "devid 2", state: "MISSING", readErrors: 0, writeErrors: 0, checksumErrors: 0 }],
           datasets: [{ name: "tank/full" }],
         },
@@ -5916,6 +5949,104 @@ describe("StateManager — network monitors", () => {
     await run([{ monitor: moved }]);
     expect(has("tcp_127_0_0_1_18090")).to.be.false;
     expect(has("tcp_10_0_0_2_18090")).to.be.true;
+  });
+
+  describe("the same target probed twice (Beszel 0.21.0: DNS server, 0.22.0: IP version)", () => {
+    const dns: NetworkMonitor = { ...tcp, protocol: "dns", target: "example.com", port: 0 };
+    const viaA: NetworkMonitor = { ...dns, id: "aaaaaaaa", server: "8.8.8.8", res: 1000 };
+    const viaB: NetworkMonitor = { ...dns, id: "bbbbbbbb", server: "1.1.1.1", res: 2000 };
+    /** Response and name of every monitor channel, by its id segment. */
+    const channels = (): Record<string, unknown[]> =>
+      Object.fromEntries(
+        [...adapter.objects.entries()]
+          .filter(([k, o]) => o.type === "channel" && /\.monitors\./.test(k))
+          .map(([k, o]) => [k.split(".")[3], [o.common.name, val(`${k.split(".")[3]}.response`)]]),
+      );
+
+    it("gives each its own channel and names what sets it apart", async () => {
+      await run([{ monitor: viaA }, { monitor: viaB }]);
+      expect(Object.values(channels())).to.have.deep.members([
+        ["example.com (DNS, 8.8.8.8)", 1],
+        ["example.com (DNS, 1.1.1.1)", 2],
+      ]);
+    });
+
+    it("tells IPv4 and IPv6 apart, and the monitor without a version keeps the plain name", async () => {
+      const icmp: NetworkMonitor = { ...dns, protocol: "icmp" };
+      await run([
+        { monitor: { ...icmp, id: "44444444", ipVersion: 4, res: 4000 } },
+        { monitor: { ...icmp, id: "66666666", ipVersion: 6, res: 6000 } },
+        { monitor: { ...icmp, id: "00000000", res: 1000 } },
+      ]);
+      expect(val("icmp_example_com.response")).to.equal(1);
+      expect(Object.values(channels())).to.have.deep.members([
+        ["example.com (ICMP)", 1],
+        ["example.com (ICMP, IPv4)", 4],
+        ["example.com (ICMP, IPv6)", 6],
+      ]);
+    });
+
+    it("a second one leaves the first where it is, also after a restart", async () => {
+      await run([{ monitor: viaA }]);
+      expect(val("dns_example_com.response")).to.equal(1);
+      await run([{ monitor: viaA }, { monitor: viaB }]);
+      const before = channels();
+      expect(before.dns_example_com).to.deep.equal(["example.com (DNS, 8.8.8.8)", 1]);
+
+      manager = await restartedOn(adapter);
+      await run([{ monitor: viaB }, { monitor: viaA }]);
+      expect(channels()).to.deep.equal(before);
+    });
+
+    describe.each([
+      ["in the same run", false],
+      ["after a restart", true],
+    ])("the first one is missing %s", (_when, restart) => {
+      it("for one poll: both keep their datapoints", async () => {
+        await run([{ monitor: viaA }, { monitor: viaB }]);
+        await run([{ monitor: viaB }, { monitor: viaA }]);
+        // The one with the plain id is the smaller key, so A is the one with the suffix here.
+        const before = channels();
+        expect(before.dns_example_com).to.deep.equal(["example.com (DNS, 1.1.1.1)", 2]);
+        if (restart) {
+          manager = await restartedOn(adapter);
+        }
+        await run([{ monitor: viaA }]);
+        expect(channels()).to.deep.equal(before);
+        await run([{ monitor: viaA }, { monitor: viaB }]);
+        expect(channels()).to.deep.equal(before);
+      });
+
+      it("for good: the other one keeps its own datapoints", async () => {
+        await run([{ monitor: viaA }, { monitor: viaB }]);
+        const { dns_example_com: _gone, ...rest } = channels();
+        expect(Object.values(rest)).to.deep.equal([["example.com (DNS, 8.8.8.8)", 1]]);
+        if (restart) {
+          manager = await restartedOn(adapter);
+        }
+        await run([{ monitor: viaA }]);
+        await run([{ monitor: viaA }]);
+        await run([{ monitor: viaA }]);
+        expect(channels()).to.deep.equal(rest);
+      });
+    });
+
+    it("another DNS server at the same monitor brings its name along with its values", async () => {
+      await run([{ monitor: viaA }]);
+      await run([{ monitor: viaB }]);
+      expect(channels()).to.deep.equal({ dns_example_com: ["example.com (DNS, 1.1.1.1)", 2] });
+      const leaf = adapter.objects.get("systems.my_server.monitors.dns_example_com.response");
+      expect(JSON.stringify(leaf?.common.name)).to.contain("1.1.1.1");
+    });
+  });
+
+  it("goes by the name it has on the Hub (Beszel 0.22.0), its id stays", async () => {
+    const name = (): unknown => adapter.objects.get("systems.my_server.monitors.tcp_127_0_0_1_18090")?.common.name;
+    await run([{ monitor: tcp }]);
+    await run([{ monitor: { ...tcp, name: "Hub API" } }]);
+    expect(name()).to.equal("Hub API");
+    await run([{ monitor: tcp }]);
+    expect(name()).to.equal("127.0.0.1:18090 (TCP)");
   });
 
   it("an IPv6 TCP target shows with brackets, like the Hub UI", async () => {

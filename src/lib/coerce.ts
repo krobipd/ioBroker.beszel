@@ -854,10 +854,6 @@ export function coerceZfsPoolDetail(value: unknown): ZfsPoolDetail | null {
     return null;
   }
   const detail: ZfsPoolDetail = { id, system, name, vdevs: [], datasets: [] };
-  const displayName = coerceString(obj.display_name);
-  if (displayName !== null) {
-    detail.displayName = displayName;
-  }
   if (typeof obj.raw === "boolean") {
     detail.raw = obj.raw;
   }
@@ -1070,6 +1066,18 @@ export function coerceNetworkMonitor(value: unknown): NetworkMonitor | null {
     loss1h: coerceFiniteNumber(obj.loss1h) ?? 0,
     enabled: obj.enabled === true,
   };
+  const name = coerceString(obj.name, 100)?.trim();
+  if (name) {
+    monitor.name = name;
+  }
+  const server = coerceString(obj.server, 260);
+  if (server !== null) {
+    monitor.server = server;
+  }
+  const ipVersion = coerceFiniteNumber(obj.ipVersion);
+  if (ipVersion) {
+    monitor.ipVersion = ipVersion;
+  }
   const updated = coerceHubDate(obj.updated);
   if (updated !== null) {
     monitor.updated = updated;

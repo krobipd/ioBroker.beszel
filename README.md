@@ -317,10 +317,12 @@ beszel.0.
 - Fixed: a drive that reports no power-on hours or power cycles (eMMC, software RAID) no longer shows 0
 - Fixed: read and write speed of additional filesystems showed no activity with Beszel 0.21.1 and newer
 - Fixed: a graphics card that draws no power showed no value instead of 0 W with Beszel 0.21.1 and newer
+- Fixed: two network monitors for the same target (another DNS server, IPv4 and IPv6) wrote into the same datapoints
 - Fixed: a short outage of the Hub while the containers are read no longer leaves a warning in the log
 - Fixed: the last probe of a network monitor keeps its value while the Hub delivers no new one
 - New: two settings decide whether a datapoint with a recording is deleted, and whether its recorded data goes too
 - New: missing or invalid settings show up as a notification in the admin, and the instance waits until they are corrected
+- New: a network monitor goes by the name it has on the Hub (Beszel 0.22.0)
 - New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
 - Improved: the name of a datapoint says which container, drive, pool, service or monitor it belongs to, for example "Container nginx: CPU Usage"

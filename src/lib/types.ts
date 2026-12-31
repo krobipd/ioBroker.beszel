@@ -478,7 +478,7 @@ export type BeszelErrorCode =
  * hourly, next to the summary the adapter already reads from `stats.z`.
  *
  * Verified against the bundled Beszel 0.20.0 source: the hub writes `name`, `health`,
- * `display_name`, `raw`,
+ * `display_name` (not read: `n` of the summary is newer), `raw`,
  * `size`/`alloc`/`free` (bytes) plus the three JSON columns from
  * `internal/hub/systems/system_zfs.go:upsertZfsPoolRecord`. Read access is the same
  * `systemScopedReadRule` as `system_stats` (`internal/hub/collections.go`), so the
@@ -494,8 +494,6 @@ export interface ZfsPoolDetail {
    * as in `stats.z`.
    */
   name: string;
-  /** Beszel 0.20.0: display name (btrfs: label, mount point or UUID; empty for ZFS). */
-  displayName?: string;
   /** Beszel 0.20.0: capacity/usage are raw physical bytes. */
   raw?: boolean;
   /**
@@ -623,6 +621,12 @@ export interface NetworkMonitor {
   protocol: string;
   /** Port — only meaningful for TCP (0 otherwise) */
   port: number;
+  /** Name given on the Hub (Beszel 0.22.0); absent = it goes by its target */
+  name?: string;
+  /** DNS server a dns monitor asks (Beszel 0.21.0); absent = the system's resolver */
+  server?: string;
+  /** IP version the probe is restricted to, 4 or 6 (Beszel 0.22.0); absent = automatic */
+  ipVersion?: number;
   /** Probe interval in seconds */
   interval: number;
   /** Mean response of the successful probes in the last window, µs (0 = no success) */

@@ -467,7 +467,9 @@ export class StateManager {
    * chars) must never overwrite each other's states: one keeps the bare segment, the
    * other gets a stable `__<hash>` suffix of its key. WHICH one keeps it no longer depends
    * on the order the Hub lists them in — the current owner keeps it, and an unowned
-   * collision goes to the smaller key. An unusable name maps to "" (caller skips it).
+   * segment goes to the smallest key that has no suffixed object yet. A member with one
+   * stays there, also while the owner is missing or gone: moving it would put its values
+   * under the other one's name. An unusable name maps to "" (caller skips it).
    *
    * @param base Group prefix (e.g. `systems.<safeName>.containers`).
    * @param items The members: a stable key (record key / container name) and the raw name.
@@ -489,8 +491,20 @@ export class StateManager {
     for (const [bare, keys] of byBare) {
       const ownerKey = `${base}.${bare}`;
       const current = this.groupOwners.get(ownerKey);
-      const owner = current !== undefined && keys.includes(current) ? current : [...keys].sort()[0];
-      this.groupOwners.set(ownerKey, owner);
+      const suffixed = (key: string): boolean => {
+        const id = `${ownerKey}__${StateManager.shortHash(key)}`;
+        return this.knownChannelIds.has(id) || this.knownStateIds.has(id);
+      };
+      const owner =
+        current !== undefined && keys.includes(current)
+          ? current
+          : keys
+              .filter(key => !suffixed(key))
+              .sort()
+              .at(0);
+      if (owner !== undefined) {
+        this.groupOwners.set(ownerKey, owner);
+      }
       for (const key of keys) {
         out.set(key, key === owner ? bare : `${bare}__${StateManager.shortHash(key)}`);
       }
@@ -997,10 +1011,43 @@ export class StateManager {
   }
 
   /**
-   * v0.19.0 — network monitors from `network_monitors` (Beszel 0.20.0). There is no name
-   * field; a monitor is what it probes: protocol + target (+ port for TCP). That is also
-   * the Hub's own identity — changing any of it makes the Hub create a new record — so the
-   * channel follows it, and the old channel is pruned like any vanished member.
+   * The text a monitor's id segment is made from.
+   *
+   * @param m Monitor record.
+   */
+  private static monitorSegment(m: NetworkMonitor): string {
+    return `${m.protocol}_${StateManager.monitorTarget(m)}`;
+  }
+
+  /**
+   * The display name of a monitor's channel: the name it has on the Hub (Beszel 0.22.0,
+   * optional), or what it probes — as the Hub UI does it.
+   *
+   * @param m Monitor record.
+   */
+  private static monitorName(m: NetworkMonitor): string {
+    const how = [m.protocol.toUpperCase(), ...StateManager.monitorVariant(m)].join(", ");
+    return sanitizeDisplayName(m.name ?? `${StateManager.monitorTarget(m)} (${how})`);
+  }
+
+  /**
+   * What sets a monitor apart from another one for the same target: its DNS server and its
+   * IP version. Empty for a monitor that has neither.
+   *
+   * @param m Monitor record.
+   */
+  private static monitorVariant(m: NetworkMonitor): string[] {
+    return [...(m.server ? [m.server] : []), ...(m.ipVersion ? [`IPv${m.ipVersion}`] : [])];
+  }
+
+  /**
+   * v0.19.0 — network monitors from `network_monitors` (Beszel 0.20.0). A monitor is what
+   * it probes: protocol + target (+ port for TCP). That is also the Hub's own identity —
+   * changing any of it makes the Hub create a new record — so the channel follows it, and
+   * the old channel is pruned like any vanished member. From Beszel 0.21.0 on the DNS server
+   * and from 0.22.0 on the IP version belong to that identity too: they are part of the key
+   * and the name, not of the id, so an existing monitor keeps its datapoints and only a
+   * second one for the same target gets a suffix ({@link resolveGroupIds}).
    *
    * Response times arrive in µs and are written in ms. A 0 means "no successful probe in
    * the window" (`agent/network_monitor_history.go`), not 0 ms: it is written as `null`,
@@ -1018,7 +1065,11 @@ export class StateManager {
     await this.syncDynamicGroup(
       `${sysId}.monitors`,
       monitors.map(
-        e => [`${e.monitor.protocol}_${StateManager.monitorTarget(e.monitor)}`, e] as [string, (typeof monitors)[0]],
+        e =>
+          [[StateManager.monitorSegment(e.monitor), ...StateManager.monitorVariant(e.monitor)].join(" "), e] as [
+            string,
+            (typeof monitors)[0],
+          ],
       ),
       "channel",
       async () => {
@@ -1026,11 +1077,7 @@ export class StateManager {
       },
       async (safeId, _key, { monitor: m, probe }) => {
         const b = `${sysId}.monitors.${safeId}`;
-        await this.ensureChannel(
-          b,
-          sanitizeDisplayName(`${StateManager.monitorTarget(m)} (${m.protocol.toUpperCase()})`),
-          API_NAMED,
-        );
+        await this.ensureChannel(b, StateManager.monitorName(m), API_NAMED);
         const measured = m.updated !== undefined;
         await this.setLeaf(`${b}.protocol`, "monitorProtocol", m.protocol);
         await this.setLeaf(`${b}.target`, "monitorTarget", m.target);
@@ -1053,6 +1100,7 @@ export class StateManager {
           await this.setOptionalState(`${b}.last_probe`, "monitorLastProbe", probe.created ?? null);
         }
       },
+      ({ monitor }) => StateManager.monitorSegment(monitor),
     );
   }
 
@@ -1725,7 +1773,7 @@ export class StateManager {
    * stays the key: a label or a mount point can change, the key cannot.
    *
    * @param key The pool key.
-   * @param displayName `n` / `display_name`, when the agent sent one.
+   * @param displayName `n`, when the agent sent one.
    */
   private static poolDisplayName(key: string, displayName: string | undefined): string {
     return sanitizeDisplayName(displayName && displayName.length > 0 ? displayName : key);
@@ -1753,8 +1801,9 @@ export class StateManager {
       if (!safeId) {
         continue;
       }
+      // The summary made the pool's channel in this poll and names it: these details are read
+      // less often and would bring back a label that has changed since.
       const base = `${sysId}.zfs.${safeId}`;
-      await this.ensureChannel(base, StateManager.poolDisplayName(pool.name, pool.displayName), API_NAMED);
 
       if (pool.scrubState !== undefined) {
         await this.setLeaf(`${base}.scrub_state`, "scrubState", pool.scrubState);
@@ -2014,6 +2063,7 @@ export class StateManager {
    * @param childType Object type of the direct children (`channel` or `state`).
    * @param ensureParents Creates the parent channel(s); run once before the loop.
    * @param perItem Creates the child channel/states for one collision-safe id.
+   * @param nameOf Text the id segment is made from, when it is less than the member's key.
    */
   private async syncDynamicGroup<T>(
     base: string,
@@ -2021,13 +2071,14 @@ export class StateManager {
     childType: "channel" | "state",
     ensureParents: () => Promise<void>,
     perItem: (safeId: string, rawId: string, data: T) => Promise<void>,
+    nameOf?: (data: T) => string,
   ): Promise<void> {
     const active = new Set<string>();
     if (entries.length > 0) {
       await ensureParents();
       const ids = this.resolveGroupIds(
         base,
-        entries.map(([rawId]) => ({ key: rawId, name: rawId })),
+        entries.map(([rawId, data]) => ({ key: rawId, name: nameOf ? nameOf(data) : rawId })),
       );
       for (const [rawId, data] of entries) {
         const safeId = ids.get(rawId) ?? "";
@@ -2155,7 +2206,8 @@ export class StateManager {
    * `admin/i18n`), so a corrected translation has to reach an installation that
    * already has the channel — otherwise it only ever lands on fresh installs
    * while every gate looks green. Runs once per channel per restart
-   * (`createdIds`-gated), so it is a startup cost, not a per-poll write.
+   * (`createdIds`-gated), so it is a startup cost, not a per-poll write — and again when
+   * the Hub names the member differently than at the last write.
    *
    * @param id Channel id, namespace-relative.
    * @param name Current display name (translation object).
@@ -2163,7 +2215,8 @@ export class StateManager {
    */
   private async ensureChannel(id: string, name: LocalizedName, native: Record<string, unknown> = {}): Promise<void> {
     this.keptIds.delete(id);
-    if (this.stopped || this.createdIds.has(id)) {
+    const renamed = typeof name === "string" && this.memberNames.get(id) !== name;
+    if (this.stopped || (this.createdIds.has(id) && !renamed)) {
       return;
     }
     await this.adapter.extendObject(id, {
@@ -2176,9 +2229,9 @@ export class StateManager {
     // freshly created channel joins it — everything that asks "does this channel
     // exist" now reads this set instead of the objects DB.
     this.knownChannelIds.add(id);
-    if (typeof name === "string" && this.memberNames.get(id) !== name) {
-      // The Hub renamed the member (a btrfs label): datapoints refreshed under the old name
-      // before this reading are due again.
+    if (renamed) {
+      // The Hub renamed the member (a btrfs label, a monitor's DNS server): its datapoints
+      // carry the name too and are due again.
       this.memberNames.set(id, name);
       for (const leaf of StateManager.idsUnder(this.knownStateIds, id)) {
         this.createdIds.delete(leaf);

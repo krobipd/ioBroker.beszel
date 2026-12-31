@@ -1091,17 +1091,15 @@ describe("coerce", () => {
 
 describe("detail collections (v0.17.0)", () => {
   describe("coerceZfsPoolDetail", () => {
-    it("reads the btrfs display name and the raw flag (Beszel 0.20.0)", () => {
+    it("reads the raw flag (Beszel 0.20.0)", () => {
       const d = coerceZfsPoolDetail({
         id: "z",
         system: "s",
         name: "b:1c2d",
-        display_name: "data",
         raw: true,
         vdevs: [],
         datasets: [],
       });
-      expect(d?.displayName).to.equal("data");
       expect(d?.raw).to.equal(true);
     });
 
@@ -1259,6 +1257,22 @@ describe("detail collections (v0.17.0)", () => {
       expect(m?.updated).to.equal(Date.parse("2026-09-25T06:33:36.012Z"));
       expect(m?.res).to.equal(360);
       expect(m?.enabled).to.equal(true);
+    });
+
+    it("reads the DNS server and the IP version, and neither when the Hub has none", () => {
+      const row = { id: "x", system: "s", target: "h", protocol: "dns" };
+      const m = coerceNetworkMonitor({ ...row, server: "8.8.8.8", ipVersion: 6 });
+      expect(m?.server).to.equal("8.8.8.8");
+      expect(m?.ipVersion).to.equal(6);
+      const plain = coerceNetworkMonitor({ ...row, server: "", ipVersion: 0 });
+      expect(plain).to.not.have.any.keys("server", "ipVersion");
+    });
+
+    it("reads the name given on the Hub, and none when it is empty", () => {
+      const row = { id: "x", system: "s", target: "h", protocol: "icmp" };
+      expect(coerceNetworkMonitor({ ...row, name: " Router " })?.name).to.equal("Router");
+      expect(coerceNetworkMonitor({ ...row, name: "" })).to.not.have.any.keys("name");
+      expect(coerceNetworkMonitor({ ...row, name: "  " })).to.not.have.any.keys("name");
     });
 
     it("a never-measured row has no updated, and a row without target or protocol is dropped", () => {
