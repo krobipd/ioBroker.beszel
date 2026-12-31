@@ -21,6 +21,9 @@
   "deviceIds": {
     "userNamed": "the system's name in the Beszel Hub at the first read; the id stays when the system is renamed there"
   },
+  "fixtureLimits": {
+    "none": "The Hub API reports readings only - no record names a smallest or largest value or a step for one of them."
+  },
   "pollIntervals": {
     "pollInterval": "s"
   },
@@ -34,8 +37,8 @@
       "command": "checkConnection",
       "message": {
         "url": "http://127.0.0.1:18091",
-        "username": "inventory",
-        "password": "inventory"
+        "username": "fixture-login@hub.example",
+        "password": "fixture-password-7c1f"
       }
     },
     "groupSwitches": [

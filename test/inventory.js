@@ -303,8 +303,9 @@ const FIXTURE_NATIVE = {
       .map(key => [key, true]),
   ),
   url: `http://127.0.0.1:${FIXTURE_PORT}`,
-  username: "inventory",
-  password: "inventory",
+  // texts nothing else in a run carries: the suite "names no secret in a log line" looks for them in every line
+  username: "fixture-login@hub.example",
+  password: "fixture-password-7c1f",
   // the shortest interval: a member that is gone leaves after two polls (Design 16)
   pollInterval: 10,
   requestTimeout: 15,
