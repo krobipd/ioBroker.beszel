@@ -17,6 +17,7 @@ import { CallBudget, readHeldPlaces, writeHeldPlaces } from "./lib/call-budget";
 import { dispatchMessage, makeTestClientFactory } from "./lib/message-router";
 import { migrateNativeKeys, type NativeKeyMigration } from "./lib/native-key-migration";
 import { tDesc, tName } from "./lib/i18n";
+import { KnownStates } from "./lib/known-states";
 import { failStart, SettingsError } from "./lib/start-failure";
 import { StateManager } from "./lib/state-manager";
 import type { SystemExtras } from "./lib/state-manager";
@@ -134,8 +135,14 @@ export class BeszelAdapter extends utils.Adapter {
     setTimeout: (cb, ms) => this.setTimeout(cb, ms),
     clearTimeout: t => this.clearTimeout(t),
   });
-  private makeStateManager: () => StateManager = () => new StateManager(this);
+  /** The values of the own states — every write of one goes through here. */
+  private readonly knownStates = new KnownStates(this);
+  private makeStateManager: () => StateManager = () => new StateManager(this, this.knownStates);
   private pollTimer: ioBroker.Interval | undefined = undefined;
+  /** The start, kept for a stop that comes while it runs. */
+  private starting: Promise<void> = Promise.resolve();
+  /** Settles with the running poll, kept for a stop that comes while it runs. */
+  private polling: Promise<void> = Promise.resolve();
   private isPolling = false;
   /**
    * Set first thing in `onUnload`. A poll that is still in flight when the host stops
@@ -224,7 +231,7 @@ export class BeszelAdapter extends utils.Adapter {
       ...options,
       name: "beszel",
     });
-    this.on("ready", this.onReady.bind(this));
+    this.on("ready", this.ready.bind(this));
     this.on("unload", this.onUnload.bind(this));
   }
 
@@ -339,6 +346,12 @@ export class BeszelAdapter extends utils.Adapter {
     }
   }
 
+  /** @returns the start, kept for a stop that comes while it runs */
+  private ready(): Promise<void> {
+    this.starting = this.onReady();
+    return this.starting;
+  }
+
   private async onReady(): Promise<void> {
     try {
       // First: without the translations every object name would reach the tree as a raw key,
@@ -373,9 +386,11 @@ export class BeszelAdapter extends utils.Adapter {
       // up corrected names/descriptions too, not just a fresh one.
       await this.setupStep("instance objects", () => this.ensureInstanceObjects());
 
-      // L1: setStateChanged (not the deprecated setStateAsync) — no needless event.
+      // One bulk read, after the moves (they write past this memory) and before the first write.
+      await this.setupStep("stored values", () => this.knownStates.load());
+
       await this.setupStep("connection state", async () => {
-        await this.setStateChangedAsync("info.connection", { val: false, ack: true });
+        await this.knownStates.put("info.connection", false);
       });
 
       // v0.11.0: snapshot the existing objects BEFORE any cleanup or poll — it is
@@ -393,6 +408,10 @@ export class BeszelAdapter extends utils.Adapter {
       // Not a guarded step: without the snapshot nobody knows which system owns which tree.
       await this.stateManager.snapshotExistingStates();
       await this.setupStep("offline markers", () => this.stateManager!.markAllOffline());
+      if (this.unloaded) {
+        // Stopped during the start: the markers above are the last word, nothing else is set up.
+        return;
+      }
 
       // With no credentials or an unusable URL there is nothing to poll: the start ends as a
       // settings error, and the instance waits for the user (`failStart`).
@@ -432,6 +451,7 @@ export class BeszelAdapter extends utils.Adapter {
       });
       this.log.debug(`cleanupMetrics: ran for ${existingNames.length} existing system(s)`);
 
+      // Does nothing once the adapter is being stopped.
       await this.poll();
       if (this.unloaded) {
         // Stopped while the first poll was running: js-controller refuses timers during
@@ -453,7 +473,13 @@ export class BeszelAdapter extends utils.Adapter {
   }
 
   private onUnload(callback: () => void): void {
-    void this.closeAll().finally(callback);
+    // The markers first: a start or a poll that outlasts the host's deadline leaves them standing.
+    // Then what is still running, or it would go on writing after the callback. Only here, never in
+    // `closeAll` — a failed start runs that one itself and would wait for its own end.
+    void this.closeAll()
+      .then(() => Promise.allSettled([this.starting, this.polling]))
+      .then(() => this.knownStates.idle())
+      .finally(callback);
   }
 
   /** Keeps the call budget's places for the next process — synchronous, at the stop. */
@@ -498,16 +524,16 @@ export class BeszelAdapter extends utils.Adapter {
       // told, measured 2026-08-27. No own timeout guard either: `this.setTimeout`
       // refuses during shutdown and a bare `setTimeout` is a repochecker finding; the
       // host's own deadline (`common.stopTimeout`) is the only one needed.
-      const writes: Promise<unknown>[] = [this.setStateChangedAsync("info.connection", { val: false, ack: true })];
+      const writes: Promise<unknown>[] = [this.knownStates.put("info.connection", false)];
       for (const sysId of this.stateManager?.knownSystemIds() ?? []) {
-        writes.push(this.setStateChangedAsync(`${sysId}.info.online`, { val: false, ack: true }));
+        writes.push(this.knownStates.put(`${sysId}.info.online`, false));
       }
       // The fleet rollup makes the same claim one level up — "3 of 5 online" while the
       // adapter is switched off. The three states are instance objects (exist from the
       // install on). systemsTotal stays: how many systems there are did not change just
       // because nobody is reading them.
-      writes.push(this.setStateChangedAsync("info.systemsOnline", { val: 0, ack: true }));
-      writes.push(this.setStateChangedAsync("info.systemsAllOnline", { val: false, ack: true }));
+      writes.push(this.knownStates.put("info.systemsOnline", 0));
+      writes.push(this.knownStates.put("info.systemsAllOnline", false));
       await Promise.all(writes);
     } catch (err) {
       // v0.4.4 (I4): replace silent `// ignore` with a trace so shutdown
@@ -616,7 +642,8 @@ export class BeszelAdapter extends utils.Adapter {
       }
       const code = this.classifyError(err);
       const msg = `Container fetch failed (non-fatal, ${code}) — other metrics still update, container datapoints keep their last values`;
-      if (this.containersUnavailable) {
+      if (this.containersUnavailable || code === "NETWORK" || code === "TIMEOUT") {
+        // An unreachable Hub is a state (info.connection carries it), no news — and so is its return.
         this.log.debug(msg);
       } else {
         this.log.warn(msg);
@@ -654,7 +681,7 @@ export class BeszelAdapter extends utils.Adapter {
    * @param val Value to write.
    */
   private setStateSafe(id: string, val: ioBroker.StateValue): void {
-    void this.setStateChangedAsync(id, { val, ack: true }).catch(() => {
+    void this.knownStates.put(id, val).catch(() => {
       /* broker shutting down / states unreachable */
     });
   }
@@ -670,9 +697,9 @@ export class BeszelAdapter extends utils.Adapter {
    * @param online Number of those reporting status "up".
    */
   private async writeRollup(total: number, online: number): Promise<void> {
-    await this.setStateChangedAsync("info.systemsTotal", { val: total, ack: true });
-    await this.setStateChangedAsync("info.systemsOnline", { val: online, ack: true });
-    await this.setStateChangedAsync("info.systemsAllOnline", { val: total > 0 && online === total, ack: true });
+    await this.knownStates.put("info.systemsTotal", total);
+    await this.knownStates.put("info.systemsOnline", online);
+    await this.knownStates.put("info.systemsAllOnline", total > 0 && online === total);
   }
 
   /**
@@ -687,14 +714,7 @@ export class BeszelAdapter extends utils.Adapter {
     if (created === 0 && removed === 0) {
       return;
     }
-    const parts: string[] = [];
-    if (created > 0) {
-      parts.push(`created ${created} datapoint(s)`);
-    }
-    if (removed > 0) {
-      parts.push(`removed ${removed} datapoint(s)`);
-    }
-    this.log.info(`Object tree updated: ${parts.join(", ")}`);
+    this.log.info(`Object tree updated: created ${created} datapoint(s), removed ${removed} datapoint(s)`);
   }
 
   private async poll(): Promise<void> {
@@ -702,7 +722,7 @@ export class BeszelAdapter extends utils.Adapter {
       this.log.debug("Skipping poll — previous poll still running");
       return;
     }
-    if (!this.client || !this.stateManager) {
+    if (!this.client || !this.stateManager || this.unloaded) {
       return;
     }
 
@@ -717,6 +737,8 @@ export class BeszelAdapter extends utils.Adapter {
     }
 
     this.isPolling = true;
+    let settled: () => void = () => {};
+    this.polling = new Promise(resolve => (settled = resolve));
     try {
       const config = this.config as unknown as AdapterConfig;
 
@@ -755,8 +777,7 @@ export class BeszelAdapter extends utils.Adapter {
         );
       }
 
-      // Update connection state (L1: setStateChanged → no event when unchanged).
-      await this.setStateChangedAsync("info.connection", { val: true, ack: true });
+      await this.knownStates.put("info.connection", true);
 
       // F1: null = the container fetch failed (403 / timeout). The per-system
       // update freezes the existing container tree in that case instead of pruning it.
@@ -909,6 +930,7 @@ export class BeszelAdapter extends utils.Adapter {
       this.handlePollError(err);
     } finally {
       this.isPolling = false;
+      settled();
     }
   }
 

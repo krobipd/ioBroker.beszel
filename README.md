@@ -316,12 +316,15 @@ beszel.0.
 - Fixed: a start that fails is tried again by ioBroker instead of leaving an instance that runs but does nothing
 - Fixed: a drive that reports no power-on hours or power cycles (eMMC, software RAID) no longer shows 0
 - Fixed: read and write speed of additional filesystems showed no activity with Beszel 0.21.1 and newer
+- Fixed: a short outage of the Hub while the containers are read no longer leaves a warning in the log
+- Fixed: the last probe of a network monitor keeps its value while the Hub delivers no new one
 - New: two settings decide whether a datapoint with a recording is deleted, and whether its recorded data goes too
 - New: missing or invalid settings show up as a notification in the admin, and the instance waits until they are corrected
 - New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
 - Improved: the name of a datapoint says which container, drive, pool, service or monitor it belongs to, for example "Container nginx: CPU Usage"
 - Improved: a Hub that keeps answering with errors is asked less often, at most every 5 minutes, until it answers properly again
+- Improved: the adapter compares values in memory instead of reading each datapoint back from the database at every poll
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
 - Changed: a script may run the connection test against the Hub address from the settings; any other address stays reserved for the admin UI
 - Changed: `info.status` keeps the last status while the Hub cannot be reached — `info.online` shows the outage; the value `unknown` is gone

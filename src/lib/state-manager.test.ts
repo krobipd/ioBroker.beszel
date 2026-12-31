@@ -44,6 +44,7 @@ import {
   METRIC_DEPENDENCIES,
 } from "./metric-registry";
 import { deviceIcon } from "./device-icons";
+import { KnownStates } from "./known-states";
 import { StateManager } from "./state-manager";
 import type { SystemExtras } from "./state-manager";
 import type {
@@ -89,7 +90,9 @@ interface MockAdapter {
     error: (msg: string) => void;
   };
   extendObject: (id: string, obj: Partial<ObjectDef>) => Promise<void>;
-  setStateChangedAsync: (id: string, state: StateValue) => Promise<void>;
+  /** The one bulk read of the values at the start. */
+  getStatesAsync: () => Promise<Record<string, never>>;
+  setState: (id: string, state: StateValue) => Promise<void>;
   /** The only object read the manager makes (the startup snapshot). */
   getObjectListAsync: (params: {
     startkey: string;
@@ -138,7 +141,8 @@ function createMockAdapter(): MockAdapter {
       });
       return Promise.resolve();
     },
-    setStateChangedAsync: (id: string, state: StateValue): Promise<void> => {
+    getStatesAsync: (): Promise<Record<string, never>> => Promise.resolve({}),
+    setState: (id: string, state: StateValue): Promise<void> => {
       states.set(id, state);
       return Promise.resolve();
     },
@@ -189,6 +193,15 @@ function createMockAdapter(): MockAdapter {
       return Promise.resolve();
     },
   };
+}
+
+/**
+ * A manager as a start makes it: nothing written yet, every value unknown.
+ *
+ * @param adapter The installation it stands in.
+ */
+function managerOf(adapter: MockAdapter): StateManager {
+  return new StateManager(adapter as never, new KnownStates(adapter as never));
 }
 
 // ---------------------------------------------------------------------------
@@ -381,7 +394,7 @@ describe("StateManager", () => {
 
   beforeEach(() => {
     adapter = createMockAdapter();
-    manager = new StateManager(adapter as never);
+    manager = managerOf(adapter);
   });
 
   // -----------------------------------------------------------------------
@@ -1705,7 +1718,7 @@ describe("StateManager", () => {
         [4, "OpenBSD"],
       ] as Array<[number, string]>) {
         const a = createMockAdapter();
-        const m = new StateManager(a as never);
+        const m = managerOf(a);
         const sys = { ...testSystem, details: { os } };
         await m.updateSystem(sys, undefined, [], allMetricsConfig());
         expect(a.states.get("systems.my_server.info.os")?.val).to.equal(label);
@@ -2200,7 +2213,7 @@ describe("StateManager", () => {
       await manager.updateSystem(testSystem, { ...testStats, t: { coretemp: 40 } }, [], config);
       delete (adapter.objects.get(id)!.common as { desc?: unknown }).desc;
 
-      const restarted = new StateManager(adapter as never);
+      const restarted = managerOf(adapter);
       await restarted.snapshotExistingStates();
       await restarted.updateSystem({ ...testSystem, status: "down" }, undefined, [], config);
       expect(adapter.objects.get(id)?.common).to.deep.include({
@@ -2232,7 +2245,7 @@ describe("StateManager", () => {
       expect(adapter.states.get("systems.my_server.disk.io_util")?.val).to.equal(35);
 
       // Restart: fresh manager over the same object store, `createdIds` empty.
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem(testSystem, { ...testStats, dios: undefined }, [], cfg);
 
@@ -2252,7 +2265,7 @@ describe("StateManager", () => {
         adapter.objects.set(id, { ...o, common: { ...o.common, name: { en: "old wording" } } });
       }
 
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
 
@@ -2298,7 +2311,7 @@ describe("StateManager", () => {
         const o = adapter.objects.get(`${base}.${id}`)!;
         adapter.objects.set(`${base}.${id}`, { ...o, common: { ...o.common, name: { en: "old" } } });
       }
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
       expect(shown(), "refresh").to.deep.equal(expected);
@@ -2313,7 +2326,7 @@ describe("StateManager", () => {
       await manager.snapshotExistingStates();
       await manager.updateSystem(testSystem, pool("old label"), [], cfg);
 
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
       await fresh.updateSystem(testSystem, pool("new label"), [], cfg);
@@ -2333,7 +2346,7 @@ describe("StateManager", () => {
         common: { ...chan.common, name: { en: "old channel wording" } },
       });
 
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
 
@@ -2489,7 +2502,7 @@ describe("StateManager", () => {
         expect(adapter.objects.get(id)?.common.name, `${id} is Hub-named`).to.be.a("string");
       }
 
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
 
@@ -2544,7 +2557,7 @@ describe("StateManager", () => {
           ...adapter.objects.get(id)!,
           common: { ...adapter.objects.get(id)!.common, unit: "stale" },
         });
-        const fresh = new StateManager(adapter as never);
+        const fresh = managerOf(adapter);
         await fresh.snapshotExistingStates();
         await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
         expect(adapter.objects.get(id)?.common.unit, "refresh path ignores the table").to.equal("sentinel/s");
@@ -2599,7 +2612,7 @@ describe("StateManager", () => {
       await manager.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
       expect(adapter.states.get("systems.my_server.cpu.usage")?.val).to.equal(measured);
 
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem({ ...testSystem, status: "down" }, undefined, [], cfg);
       expect(adapter.states.get("systems.my_server.cpu.usage")?.val).to.equal(measured);
@@ -3410,7 +3423,7 @@ describe("StateManager", () => {
     it("keeps the stored icon when a restart cannot read the details — no downgrade to the server", async () => {
       await manager.updateSystem(withDetails(0), testStats, [], allMetricsConfig(), true, {}, true);
       // Restart: fresh manager over the same object store; the details fetch fails.
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       const writes = countDeviceWrites();
       await fresh.updateSystem(testSystem, testStats, [], allMetricsConfig(), true, {}, false);
@@ -3420,7 +3433,7 @@ describe("StateManager", () => {
 
     it("writes nothing on a restart with unchanged data — the signature is primed from the snapshot", async () => {
       await manager.updateSystem(withDetails(0), testStats, [], allMetricsConfig(), true, {}, true);
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       const writes = countDeviceWrites();
       await fresh.updateSystem(withDetails(0), testStats, [], allMetricsConfig(), true, {}, true);
@@ -3434,7 +3447,7 @@ describe("StateManager", () => {
       const stored = adapter.objects.get("systems.my_server")!;
       const { icon: _dropped, ...commonWithoutIcon } = stored.common;
       adapter.objects.set("systems.my_server", { ...stored, common: commonWithoutIcon });
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       const writes = countDeviceWrites();
       await fresh.updateSystem(withDetails(0), testStats, [], allMetricsConfig(), true, {}, true);
@@ -3445,7 +3458,7 @@ describe("StateManager", () => {
 
     it("a Hub rename that keeps the id is one write after a restart, then quiet", async () => {
       await manager.updateSystem(withDetails(0), testStats, [], allMetricsConfig(), true, {}, true);
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       const writes = countDeviceWrites();
       const renamed = { ...withDetails(0), name: "MY SERVER" };
@@ -3480,7 +3493,7 @@ describe("StateManager", () => {
       manager.prepareForPoll([existing]);
       await manager.updateSystem(existing, testStats, [], allMetricsConfig());
 
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       const newcomer: BeszelSystem = { ...testSystem, id: "a-newcomer", name: "NAS" };
       fresh.prepareForPoll([newcomer, existing]);
@@ -3506,7 +3519,7 @@ describe("StateManager", () => {
       await manager.updateSystem(withDetails, testStats, [], allMetricsConfig(), true, {}, true);
       expect(adapter.states.get("systems.my_server.info.kernel")?.val).to.equal("6.8.0");
       // Restart, and the first details fetch times out: no details on the system, flag false.
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem(testSystem, testStats, [], allMetricsConfig(), true, {}, false);
       expect(adapter.states.get("systems.my_server.info.kernel")?.val).to.equal("6.8.0");
@@ -4496,7 +4509,7 @@ describe("StateManager", () => {
   describe("datapoint change counters (v0.11.0)", () => {
     /** Simulate an adapter restart: fresh manager over the SAME object store. */
     async function restart(): Promise<StateManager> {
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       return fresh;
     }
@@ -4654,7 +4667,7 @@ describe("detail collections (v0.17.0)", () => {
 
   beforeEach(async () => {
     adapter = createMockAdapter();
-    manager = new StateManager(adapter as never);
+    manager = managerOf(adapter);
     await manager.snapshotExistingStates();
   });
 
@@ -4758,7 +4771,7 @@ describe("detail collections (v0.17.0)", () => {
     // An older version filled both with 0: they go with the first reading.
     const id = "systems.my_server.smart.dev_sdb.power_on_hours";
     adapter.objects.set(id, { type: "state", common: { name: "x", type: "number" }, native: {} });
-    const upgraded = new StateManager(adapter as never);
+    const upgraded = managerOf(adapter);
     await upgraded.snapshotExistingStates();
     await upgraded.updateSystem(testSystem, poolStats(), [], cfg(), true, bare);
     expect(adapter.objects.has(id)).to.be.false;
@@ -4814,7 +4827,7 @@ describe("detail collections (v0.17.0)", () => {
     // A unit the store carries and the common carries too is a plain merge.
     expect(adapter.objects.get("systems.my_server.smart.dev_sda.temperature")?.common.unit).to.equal("°C");
     // Once repaired, the next touch (after a restart) is the ordinary merge again.
-    manager = new StateManager(adapter as never);
+    manager = managerOf(adapter);
     await manager.snapshotExistingStates();
     await manager.updateSystem(testSystem, poolStats(), [], cfg(), true, extras());
     expect(adapter.setObjectCalls).to.have.length(1);
@@ -4974,7 +4987,7 @@ describe("detail collections (v0.17.0)", () => {
         "creation path must read the table",
       ).to.equal("sentinel-h");
 
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await fresh.updateSystem(testSystem, undefined, [], cfg(), true, {});
       expect(
@@ -5021,7 +5034,7 @@ describe("markAllOffline / knownSystemIds", () => {
   it("resets every known system's info.online to false", async () => {
     const adapter = createMockAdapter();
     const { objects, states } = adapter;
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     objects.set("systems.server_a.info.online", { type: "state", common: {}, native: {} });
     objects.set("systems.server_b.info.online", { type: "state", common: {}, native: {} });
     states.set("systems.server_a.info.online", { val: true, ack: true });
@@ -5037,7 +5050,7 @@ describe("markAllOffline / knownSystemIds", () => {
   it("never writes an online state that has no object behind it", async () => {
     const adapter = createMockAdapter();
     const { states } = adapter;
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     await sm.snapshotExistingStates();
 
     await sm.markAllOffline();
@@ -5048,7 +5061,7 @@ describe("markAllOffline / knownSystemIds", () => {
   it("takes the fleet rollup down with it, but only where the states exist", async () => {
     const adapter = createMockAdapter();
     const { objects, states } = adapter;
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     objects.set("info.systemsOnline", { type: "state", common: {}, native: {} });
     objects.set("info.systemsAllOnline", { type: "state", common: {}, native: {} });
     await sm.snapshotExistingStates();
@@ -5064,7 +5077,7 @@ describe("markAllOffline / knownSystemIds", () => {
   it("leaves every other state untouched", async () => {
     const adapter = createMockAdapter();
     const { objects, states } = adapter;
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     objects.set("systems.server_a.info.online", { type: "state", common: {}, native: {} });
     objects.set("systems.server_a.cpu.usage", { type: "state", common: {}, native: {} });
     states.set("systems.server_a.cpu.usage", { val: 42, ack: true });
@@ -5078,7 +5091,7 @@ describe("markAllOffline / knownSystemIds", () => {
   it("writes the info.status object ONCE per start — the offline reset is its refresh, the first poll skips it (v0.18.0)", async () => {
     const adapter = createMockAdapter();
     const { objects } = adapter;
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     objects.set("systems.my_server", { type: "device", common: { name: "My Server" }, native: { id: "sys001" } });
     objects.set("systems.my_server.info.online", { type: "state", common: {}, native: {} });
     objects.set("systems.my_server.info.status", { type: "state", common: { states: { up: "up" } }, native: {} });
@@ -5113,7 +5126,7 @@ describe("markAllOffline / knownSystemIds", () => {
     // From a previous run: an existing system the snapshot finds.
     adapter.objects.set("systems.old_box", { type: "device", common: { name: "Old Box" }, native: {} });
     adapter.objects.set("systems.old_box.info.online", { type: "state", common: {}, native: {} });
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     await sm.snapshotExistingStates();
     expect(sm.knownSystemIds()).toEqual(["systems.old_box"]);
 
@@ -5132,7 +5145,7 @@ describe("markAllOffline / knownSystemIds", () => {
     // The Hub briefly reporting zero systems used to clear the list — the next failure
     // or the shutdown then wrote no offline state and every device stayed green.
     const adapter = createMockAdapter();
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     const sys: BeszelSystem = { id: "s1", name: "Server A", status: "up", host: "h1", info: {} };
     sm.prepareForPoll([sys]);
     await sm.updateSystem(sys, undefined, [], allMetricsConfig());
@@ -5142,7 +5155,7 @@ describe("markAllOffline / knownSystemIds", () => {
 
   it("knownSystemIds forgets a system the cleanup removed", async () => {
     const adapter = createMockAdapter();
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     const a: BeszelSystem = { id: "s1", name: "Server A", status: "up", host: "h1", info: {} };
     const b: BeszelSystem = { id: "s2", name: "Server B", status: "up", host: "h2", info: {} };
     sm.prepareForPoll([a]);
@@ -5162,7 +5175,7 @@ describe("info.status keeps what the Hub reported last", () => {
   it("leaves the value alone while nobody reads, and takes the retired fifth value off the list", async () => {
     const adapter = createMockAdapter();
     const { objects, states } = adapter;
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     objects.set(ID, {
       type: "state",
       // The list 0.19.0 wrote; a merge would keep the value the current list no longer has.
@@ -5187,7 +5200,7 @@ describe("info.status keeps what the Hub reported last", () => {
 
   it("takes a stored list that is null for none", async () => {
     const adapter = createMockAdapter();
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     adapter.objects.set(ID, { type: "state", common: { states: null }, native: {} });
     await sm.snapshotExistingStates();
 
@@ -5198,7 +5211,7 @@ describe("info.status keeps what the Hub reported last", () => {
 
   it("merges as usual where the list is the current one", async () => {
     const adapter = createMockAdapter();
-    const sm = new StateManager(adapter as never);
+    const sm = managerOf(adapter);
     adapter.objects.set(ID, { type: "state", common: { states: { ...LABELS } }, native: {} });
     await sm.snapshotExistingStates();
 
@@ -5219,7 +5232,7 @@ describe("StateManager — v0.19.0 wire and tree rules", () => {
 
   beforeEach(async () => {
     adapter = createMockAdapter();
-    manager = new StateManager(adapter as never);
+    manager = managerOf(adapter);
     await manager.snapshotExistingStates();
   });
 
@@ -5501,7 +5514,7 @@ describe("StateManager — v0.19.0 wire and tree rules", () => {
 
     it("the id survives a rename that happened while the adapter was stopped", async () => {
       await poll(manager, [testSystem]);
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await poll(fresh, [renamed]);
       expect(devices()).to.deep.equal(["systems.my_server"]);
@@ -5612,7 +5625,7 @@ describe("StateManager — v0.19.0 wire and tree rules", () => {
           native: { id: testSystem.id, host: testSystem.host },
         });
       }
-      const fresh = new StateManager(adapter as never);
+      const fresh = managerOf(adapter);
       await fresh.snapshotExistingStates();
       await poll(fresh, [testSystem]);
       expect(devices()).to.deep.equal(["systems.my_server"]);
@@ -5623,6 +5636,63 @@ describe("StateManager — v0.19.0 wire and tree rules", () => {
     manager.stop();
     await manager.updateSystem(testSystem, testStats, [], allMetricsConfig());
     expect(adapter.states.has("systems.my_server.info.online")).to.be.false;
+  });
+
+  it("a group that comes back after its deletion gets its values again, the unchanged ones too", async () => {
+    const gone = { ...testStats, g: undefined } as SystemStats;
+    const usage = [...adapter.states.keys()].find(id => /\.gpu\.[^.]+\.usage$/.test(id));
+    expect(usage).to.equal(undefined);
+    const withGpu = { ...testStats, g: { 0: { n: "RTX", u: 40, mu: 1, mt: 8, p: 20 } } } as unknown as SystemStats;
+    const run = (stats: SystemStats): Promise<void> => manager.updateSystem(testSystem, stats, [], allMetricsConfig());
+    await run(withGpu);
+    expect(adapter.states.get("systems.my_server.gpu.0.usage")?.val).to.equal(40);
+    await run(gone);
+    await run(gone);
+    expect(adapter.states.has("systems.my_server.gpu.0.usage")).to.equal(false);
+    await run(withGpu);
+    expect(adapter.states.get("systems.my_server.gpu.0.usage")?.val).to.equal(40);
+  });
+
+  it.each([
+    ["a new system", testStats],
+    ["a system without a reading, refreshed from the stored tree", undefined],
+  ])("a stop at any write ends an update of %s right there", async (_case, stats) => {
+    if (!stats) {
+      await managerOf(adapter).updateSystem(testSystem, testStats, [], allMetricsConfig());
+    }
+    // Runs the update on a copy of the tree and stops at write `at`; returns how many writes went out.
+    const run = async (at: number): Promise<number> => {
+      const own = createMockAdapter();
+      adapter.objects.forEach((obj, id) => own.objects.set(id, structuredClone(obj)));
+      const m = managerOf(own);
+      await m.snapshotExistingStates();
+      let writes = 0;
+      const counted = <A extends unknown[]>(write: (...args: A) => Promise<void>): ((...args: A) => Promise<void>) => {
+        return (...args) => {
+          if (++writes === at) {
+            m.stop();
+          }
+          return write(...args);
+        };
+      };
+      own.extendObject = counted(own.extendObject);
+      own.setState = counted(own.setState);
+      own.setForeignObject = counted(own.setForeignObject);
+      await m.updateSystem(testSystem, stats, [], allMetricsConfig());
+      return writes;
+    };
+    const all = await run(0);
+    expect(all).to.be.greaterThan(20);
+    for (let at = 1; at <= all; at++) {
+      expect(await run(at), `stopped at write ${at}`).to.equal(at);
+    }
+  });
+
+  it("after stop() a cleanup deletes nothing any more", async () => {
+    await manager.updateSystem(testSystem, testStats, [], allMetricsConfig());
+    manager.stop();
+    await manager.cleanupMetrics("my_server", noMetricsConfig());
+    expect(adapter.delObjectCalls).to.deep.equal([]);
   });
 });
 
@@ -5637,7 +5707,7 @@ describe("StateManager — network monitors", () => {
 
   beforeEach(async () => {
     adapter = createMockAdapter();
-    manager = new StateManager(adapter as never);
+    manager = managerOf(adapter);
     await manager.snapshotExistingStates();
   });
 
@@ -5698,6 +5768,13 @@ describe("StateManager — network monitors", () => {
     expect(val("tcp_127_0_0_1_18090.loss_1h")).to.equal(0);
     expect(val("tcp_127_0_0_1_18090.port")).to.equal(18090);
     expect(val("tcp_127_0_0_1_18090.last_probe_loss")).to.equal(0);
+    expect(val("tcp_127_0_0_1_18090.last_probe")).to.equal(1790318016012);
+  });
+
+  it("keeps the last probe while the Hub delivers none (its read failed, or no record yet)", async () => {
+    await run([{ monitor: tcp, probe: { monitor: tcp.id, total: 4, success: 3, created: 1790318016012 } }]);
+    await run([{ monitor: tcp }]);
+    expect(val("tcp_127_0_0_1_18090.last_probe_loss")).to.equal(25);
     expect(val("tcp_127_0_0_1_18090.last_probe")).to.equal(1790318016012);
   });
 

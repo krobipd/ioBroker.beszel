@@ -447,7 +447,6 @@
         "role": "indicator",
         "read": true,
         "write": false,
-        "def": false,
         "desc": {
           "en": "True while every registered system reports \"up\".",
           "de": "Wahr, solange jedes registrierte System „up\" meldet.",

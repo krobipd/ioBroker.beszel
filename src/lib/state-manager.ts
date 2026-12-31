@@ -3,6 +3,7 @@ import { sanitizeDisplayName, sanitizeForLog } from "./coerce";
 import { deviceIcon } from "./device-icons";
 import { errText } from "./err-text";
 import { tDesc, tName } from "./i18n";
+import type { KnownStates } from "./known-states";
 import {
   buildMetricDefs,
   commonFor,
@@ -257,8 +258,12 @@ export class StateManager {
 
   /**
    * @param adapter The ioBroker adapter instance
+   * @param states The values of the own states — every write of one goes through here.
    */
-  constructor(adapter: utils.AdapterInstance) {
+  constructor(
+    adapter: utils.AdapterInstance,
+    private readonly states: KnownStates,
+  ) {
     this.adapter = adapter;
   }
 
@@ -618,7 +623,7 @@ export class StateManager {
         continue;
       }
       if (id.endsWith(".info.online")) {
-        await this.adapter.setStateChangedAsync(id, { val: false, ack: true });
+        await this.states.put(id, false);
       } else if (id.endsWith(".info.status")) {
         // The full object, not just the enum: this IS the every-restart refresh of
         // `info.status` (name, description, value list), so the first poll does not
@@ -631,10 +636,10 @@ export class StateManager {
     // nothing is being read is the identical lie. systemsTotal stays: the last known
     // count is still the best estimate of how many systems exist.
     if (this.knownStateIds.has("info.systemsOnline")) {
-      await this.adapter.setStateChangedAsync("info.systemsOnline", { val: 0, ack: true });
+      await this.states.put("info.systemsOnline", 0);
     }
     if (this.knownStateIds.has("info.systemsAllOnline")) {
-      await this.adapter.setStateChangedAsync("info.systemsAllOnline", { val: false, ack: true });
+      await this.states.put("info.systemsAllOnline", false);
     }
   }
 
@@ -1040,10 +1045,13 @@ export class StateManager {
         await this.setLeaf(`${b}.response_max_1h`, "monitorResponseMax", ms(m.resMax1h));
         await this.setLeaf(`${b}.loss_1h`, "monitorLoss", measured ? m.loss1h : null);
         await this.setLeaf(`${b}.last_update`, "monitorLastUpdate", m.updated ?? null);
-        const probeLoss =
-          probe && probe.total > 0 ? Math.round(((probe.total - probe.success) / probe.total) * 10000) / 100 : null;
-        await this.setOptionalState(`${b}.last_probe_loss`, "monitorLastProbeLoss", probeLoss);
-        await this.setOptionalState(`${b}.last_probe`, "monitorLastProbe", probe?.created ?? null);
+        if (probe) {
+          // Without a probe record (its read failed, or the Hub has none right now) both keep their last value.
+          const probeLoss =
+            probe.total > 0 ? Math.round(((probe.total - probe.success) / probe.total) * 10000) / 100 : null;
+          await this.setOptionalState(`${b}.last_probe_loss`, "monitorLastProbeLoss", probeLoss);
+          await this.setOptionalState(`${b}.last_probe`, "monitorLastProbe", probe.created ?? null);
+        }
       },
     );
   }
@@ -1107,7 +1115,7 @@ export class StateManager {
    */
   private async markSystemOffline(sysId: string): Promise<void> {
     if (this.knownStateIds.has(`${sysId}.info.online`)) {
-      await this.adapter.setStateChangedAsync(`${sysId}.info.online`, { val: false, ack: true });
+      await this.states.put(`${sysId}.info.online`, false);
     }
   }
 
@@ -1120,7 +1128,7 @@ export class StateManager {
    * @returns Whether all of it is gone; `false` when a used datapoint stays.
    */
   private async remove(id: string, recursive = false): Promise<boolean> {
-    if (this.keptIds.has(id)) {
+    if (this.stopped || this.keptIds.has(id)) {
       return false;
     }
     const { removed, kept } = await removeObject(this.adapter, id, { recursive });
@@ -1173,6 +1181,7 @@ export class StateManager {
         cache.delete(id);
       }
     }
+    this.states.forgetUnder(prefix);
     // Keyed by safeName, not by object id: a removed system gives up its bare name.
     const segments = prefix.split(".");
     if (segments.length === 2 && segments[0] === "systems") {
@@ -1420,7 +1429,7 @@ export class StateManager {
         }
       }
       const hubNamed = Object.values(HUB_NAMED_LEAVES).find(entry => entry.match.test(rel));
-      if (hubNamed && !this.createdIds.has(id)) {
+      if (hubNamed && !this.stopped && !this.createdIds.has(id)) {
         // Only the explanation: the name is the Hub's and comes with the next reading, which
         // writes the whole object — so this must not mark the object as done.
         await this.adapter.extendObject(id, { common: { desc: hubNamed.desc() } });
@@ -2148,7 +2157,7 @@ export class StateManager {
    */
   private async ensureChannel(id: string, name: LocalizedName, native: Record<string, unknown> = {}): Promise<void> {
     this.keptIds.delete(id);
-    if (this.createdIds.has(id)) {
+    if (this.stopped || this.createdIds.has(id)) {
       return;
     }
     await this.adapter.extendObject(id, {
@@ -2236,7 +2245,7 @@ export class StateManager {
     common: ioBroker.StateCommon,
     native: Record<string, unknown> = {},
   ): Promise<void> {
-    if (this.createdIds.has(id)) {
+    if (this.stopped || this.createdIds.has(id)) {
       return;
     }
     // DP-retrofit: extendObject (not setObjectNotExists) on first touch so a changed
@@ -2287,7 +2296,10 @@ export class StateManager {
   ): Promise<void> {
     this.keptIds.delete(id);
     await this.ensureStateObject(id, common, native);
-    await this.adapter.setStateChangedAsync(id, { val: value, ack: true });
+    if (this.stopped) {
+      return;
+    }
+    await this.states.put(id, value);
   }
 
   // -------------------------------------------------------------------------

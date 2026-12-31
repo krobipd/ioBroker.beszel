@@ -688,7 +688,7 @@ export class BeszelClient {
           );
         }
         this.log?.debug(`request: ${path} waits ${leftMs}ms, the Hub asked for a pause (429)`);
-        await this.delay(leftMs + PAUSE_MARGIN_MS);
+        await this.sitOut(leftMs + PAUSE_MARGIN_MS);
       }
       const place = await this.takePlace(token === null);
       try {
@@ -700,6 +700,29 @@ export class BeszelClient {
         // Settled already when the request went out; this covers the ways it did not.
         this.settlePlace(place, false);
       }
+    }
+  }
+
+  /**
+   * Sit out a pause the Hub asked for. {@link cancelAll} ends the wait — the adapter's own delay
+   * never settles once the adapter is being stopped, and the stop waits for the running poll.
+   *
+   * @param ms How long.
+   */
+  private async sitOut(ms: number): Promise<void> {
+    const ctrl = new AbortController();
+    this.inflight.add(ctrl);
+    try {
+      await Promise.race([
+        this.delay(ms),
+        new Promise<never>((_resolve, reject) => {
+          ctrl.signal.addEventListener("abort", () =>
+            reject(BeszelClient.coded(new Error("Request aborted"), "ABORTED")),
+          );
+        }),
+      ]);
+    } finally {
+      this.inflight.delete(ctrl);
     }
   }
 

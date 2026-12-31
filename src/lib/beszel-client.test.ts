@@ -1783,6 +1783,27 @@ describe("BeszelClient", () => {
       expect(calls).to.equal(3);
     });
 
+    it("cancelAll() ends a pause the client sits out — the adapter's delay never settles during a stop", async () => {
+      let calls = 0;
+      let waiting = false;
+      mock = createMockServer({
+        systemsHandler: () => {
+          calls++;
+          return calls === 1 ? limited("7") : empty;
+        },
+      });
+      const port = await mock.start();
+      const client = new BeszelClient(`http://127.0.0.1:${port}`, "admin", "secret", undefined, undefined, () => {
+        waiting = true;
+        return new Promise<void>(() => {});
+      });
+      const asked = codeOf(client.getSystems());
+      await vi.waitFor(() => expect(waiting).to.equal(true));
+      client.cancelAll();
+      expect(await asked).to.equal("ABORTED");
+      expect(calls).to.equal(1);
+    });
+
     it("reads a Retry-After given as a date", async () => {
       let calls = 0;
       mock = createMockServer({

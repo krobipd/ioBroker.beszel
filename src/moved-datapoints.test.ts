@@ -27,15 +27,13 @@ vi.mock("@iobroker/adapter-core", async () => {
   };
 });
 
-import type { FakeAdapter } from "./lib/adapter-fake";
+import { type FakeAdapter, FakeTermination } from "./lib/adapter-fake";
 import { BeszelAdapter } from "./main";
 
 type Tested = FakeAdapter & { onReady(): Promise<void>; makeClient: () => unknown };
 
 const OLD = "beszel.0.info.systemsAllUp";
 const NEW = "beszel.0.info.systemsAllOnline";
-/** js-controller's mark on a value it took from `common.def` (`STATE_QUALITY.SUBSTITUTE_INITIAL_VALUE`). */
-const DEFAULT_QUALITY = 0x20;
 
 const manifest = JSON.parse(readFileSync(join(__dirname, "../io-package.json"), "utf8")) as {
   common: { messages: Array<{ text: Record<string, string> }> };
@@ -68,7 +66,8 @@ function installation(): Tested {
   for (const { _id, type, common, native } of manifest.instanceObjects) {
     adapter.objects.set(`beszel.0.${_id}`, structuredClone({ type, common, native }));
     if ("def" in common) {
-      adapter.states.set(`beszel.0.${_id}`, { val: common.def, ack: true, q: DEFAULT_QUALITY, ts: 9000, lc: 9000 });
+      // Without a quality that marks it as a default (js-controller 8.0.4 `adapter.js` 9083/9195).
+      adapter.states.set(`beszel.0.${_id}`, { val: common.def, ack: true, q: 0, ts: 9000, lc: 9000 });
     }
   }
   return adapter;
@@ -123,6 +122,49 @@ describe("info.systemsAllUp becomes info.systemsAllOnline", () => {
     expect(adapter.objects.get("enum.rooms.rack")).toMatchObject({ common: { members: ["hue.0.lamp", NEW] } });
     expect(adapter.objects.get("alias.0.servers")).toMatchObject({ common: { alias: { id: NEW } } });
     expect(moved.common).toMatchObject({ name: { en: "systemsAllOnline" }, desc: { en: "descSystemsAllOnline" } });
+  });
+
+  it("gives the new datapoint the old value first, with its times — it stands there as an object without one", async () => {
+    const adapter = installation();
+    addRetired(adapter);
+    expect(adapter.objects.has(NEW)).toBe(true);
+    expect(adapter.states.has(NEW)).toBe(false);
+    const written: unknown[] = [];
+    const write = adapter.setState.bind(adapter);
+    adapter.setState = (id: string, state: unknown, ack?: boolean) => {
+      if (id === NEW || id === "info.systemsAllOnline") {
+        written.push(state);
+      }
+      return write(id, state, ack);
+    };
+
+    await adapter.onReady();
+
+    expect(written[0]).toMatchObject({ val: true, ack: true, q: 0, ts: 5000, lc: 4000 });
+    // Then the adapter's own word: nothing has been read yet.
+    expect(written[1]).toEqual({ val: false, ack: true });
+    expect(adapter.states.get(NEW)).toMatchObject({ val: false, ack: true });
+  });
+
+  it.each([
+    ["the Hub lists no system", {}],
+    ["the settings are still empty", { url: "", username: "", password: "" }],
+  ])("a fresh installation shows false, never nothing, while %s", async (_case, settings) => {
+    const adapter = installation();
+    Object.assign(adapter.config, settings);
+    // Without settings the start ends here, as a settings error.
+    await adapter.onReady().catch((err: unknown) => expect(err).toBeInstanceOf(FakeTermination));
+    expect(adapter.states.get(NEW)).toMatchObject({ val: false, ack: true });
+  });
+
+  it("a fresh installation shows false, never nothing, while the Hub cannot be reached", async () => {
+    const adapter = installation();
+    adapter.makeClient = () => ({
+      ...(emptyHub() as object),
+      getSystems: () => Promise.reject(Object.assign(new Error("refused"), { code: "ECONNREFUSED" })),
+    });
+    await adapter.onReady();
+    expect(adapter.states.get(NEW)).toMatchObject({ val: false, ack: true });
   });
 
   it("completes a move the last process left unfinished", async () => {
