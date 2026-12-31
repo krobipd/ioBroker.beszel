@@ -92,7 +92,7 @@ interface MockAdapter {
   };
   extendObject: (id: string, obj: Partial<ObjectDef>) => Promise<void>;
   /** The one bulk read of the values at the start. */
-  getStatesAsync: () => Promise<Record<string, never>>;
+  getStatesAsync: () => Promise<Record<string, StateValue>>;
   setState: (id: string, state: StateValue) => Promise<void>;
   /** The only object read the manager makes (the startup snapshot). */
   getObjectListAsync: (params: {
@@ -142,7 +142,8 @@ function createMockAdapter(): MockAdapter {
       });
       return Promise.resolve();
     },
-    getStatesAsync: (): Promise<Record<string, never>> => Promise.resolve({}),
+    getStatesAsync: (): Promise<Record<string, StateValue>> =>
+      Promise.resolve(Object.fromEntries([...states].map(([id, state]) => [`beszel.0.${id}`, { ...state }]))),
     setState: (id: string, state: StateValue): Promise<void> => {
       states.set(id, state);
       return Promise.resolve();
@@ -203,6 +204,19 @@ function createMockAdapter(): MockAdapter {
  */
 function managerOf(adapter: MockAdapter): StateManager {
   return new StateManager(adapter as never, new KnownStates(adapter as never));
+}
+
+/**
+ * A manager as a restart makes it: the stored values and objects are read first, as `onReady` does.
+ *
+ * @param adapter The installation it stands in.
+ */
+async function restartedOn(adapter: MockAdapter): Promise<StateManager> {
+  const values = new KnownStates(adapter as never);
+  await values.load();
+  const manager = new StateManager(adapter as never, values);
+  await manager.snapshotExistingStates();
+  return manager;
 }
 
 // ---------------------------------------------------------------------------
@@ -1435,6 +1449,52 @@ describe("StateManager", () => {
       expect(adapter.states.get("systems.my_server.gpu.gpu0.memory_used")?.val).to.equal(8704);
       expect(adapter.states.get("systems.my_server.gpu.gpu0.memory_total")?.val).to.equal(24576);
       expect(adapter.states.get("systems.my_server.gpu.gpu0.power")?.val).to.equal(350);
+    });
+
+    // `p` is `omitzero` from Hub 0.21.1 on; 0.19.0 to 0.21.0 sent the 0.
+    describe.each([
+      ["left out", {}],
+      ["sent as 0", { p: 0 }],
+    ])("a GPU power %s", (_how, power) => {
+      const id = "systems.my_server.gpu.gpu0.power";
+      const gpu = (p: object): SystemStats => ({ ...testStats, g: { gpu0: { n: "Apple M4", u: 0, ...p } } });
+
+      it("creates no datapoint for a card that never reported any, until the first power above 0", async () => {
+        await manager.updateSystem(testSystem, gpu(power), [], allMetricsConfig());
+        await manager.updateSystem(testSystem, gpu(power), [], allMetricsConfig());
+        expect(adapter.objects.has(id)).to.be.false;
+        await manager.updateSystem(testSystem, gpu({ p: 0.5 }), [], allMetricsConfig());
+        expect(adapter.states.get(id)?.val).to.equal(0.5);
+      });
+
+      it("reads 0 W on a card that reported a power before, and the datapoint stays", async () => {
+        await manager.updateSystem(testSystem, gpu({ p: 12 }), [], allMetricsConfig());
+        for (let poll = 0; poll < 3; poll++) {
+          await manager.updateSystem(testSystem, gpu(power), [], allMetricsConfig());
+          expect(adapter.states.get(id)?.val).to.equal(0);
+        }
+      });
+
+      it("reads 0 W after a restart too", async () => {
+        await manager.updateSystem(testSystem, gpu({ p: 12 }), [], allMetricsConfig());
+        manager = await restartedOn(adapter);
+        await manager.updateSystem(testSystem, gpu(power), [], allMetricsConfig());
+        expect(adapter.states.get(id)?.val).to.equal(0);
+      });
+
+      it("keeps an empty datapoint of an older version empty until the first power above 0", async () => {
+        // 0.19.0 created one for every card, and a Hub from 0.21.1 on left it without a value.
+        await manager.updateSystem(testSystem, gpu({ p: 12 }), [], allMetricsConfig());
+        adapter.states.set(id, { val: null, ack: true });
+        manager = await restartedOn(adapter);
+        for (let poll = 0; poll < 3; poll++) {
+          await manager.updateSystem(testSystem, gpu(power), [], allMetricsConfig());
+          expect(adapter.states.get(id)?.val).to.equal(null);
+        }
+        await manager.updateSystem(testSystem, gpu({ p: 0.5 }), [], allMetricsConfig());
+        await manager.updateSystem(testSystem, gpu(power), [], allMetricsConfig());
+        expect(adapter.states.get(id)?.val).to.equal(0);
+      });
     });
 
     it("labels GPU memory in MB (agent reports MB, not GB)", async () => {

@@ -42,6 +42,15 @@ export class KnownStates {
   }
 
   /**
+   * The value a state holds, `undefined` when it has none.
+   *
+   * @param id State id, namespace-relative.
+   */
+  public get(id: string): ioBroker.StateValue | undefined {
+    return this.held.get(id)?.val;
+  }
+
+  /**
    * Writes a value only when it differs from what the state holds.
    *
    * @param id State id, namespace-relative.

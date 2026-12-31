@@ -1589,7 +1589,13 @@ export class StateManager {
             "gpuMemoryTotal",
             hasVram ? (gpuData.mt ?? null) : null,
           );
-          await this.setLeaf(`${sysId}.gpu.${safeId}.power`, "gpuPower", gpuData.p ?? null);
+          // No power (0 from Hub 0.19.0 to 0.21.0, left out from 0.21.1 on) is either a card that
+          // draws none right now or one without a power sensor, and the Hub does not say which.
+          // So the datapoint starts with the first power above 0 and reads 0 W from then on; an
+          // empty one (0.19.0 made one for every card) stays empty until that first power.
+          const powerId = `${sysId}.gpu.${safeId}.power`;
+          const measured = typeof this.states.get(powerId) === "number";
+          await this.setOptionalState(powerId, "gpuPower", gpuData.p || (measured ? 0 : null));
           // GPU details (v0.6.0): package power + per-engine usage. Engines the
           // driver stopped reporting get pruned (debounced) — nested group.
           if (config.metrics_gpuDetails) {

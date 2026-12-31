@@ -316,6 +316,7 @@ beszel.0.
 - Fixed: a start that fails is tried again by ioBroker instead of leaving an instance that runs but does nothing
 - Fixed: a drive that reports no power-on hours or power cycles (eMMC, software RAID) no longer shows 0
 - Fixed: read and write speed of additional filesystems showed no activity with Beszel 0.21.1 and newer
+- Fixed: a graphics card that draws no power showed no value instead of 0 W with Beszel 0.21.1 and newer
 - Fixed: a short outage of the Hub while the containers are read no longer leaves a warning in the log
 - Fixed: the last probe of a network monitor keeps its value while the Hub delivers no new one
 - New: two settings decide whether a datapoint with a recording is deleted, and whether its recorded data goes too
