@@ -13,7 +13,7 @@ vi.mock("@iobroker/adapter-core", () => ({
 }));
 
 import { deviceIcon, ICON_URI_PREFIX, normaliseLineEndings } from "./lib/device-icons";
-import { buildMetricDefs } from "./lib/metric-registry";
+import { buildMetricDefs, commonFor, LEAF_COMMONS } from "./lib/metric-registry";
 
 /**
  * Completeness of test/objects.inventory.json against the adapter's own catalog.
@@ -76,6 +76,18 @@ describe("object inventory (test/objects.inventory.json)", () => {
     for (const id of ["info", "info.connection", "info.systemsTotal", "info.systemsOnline", "info.systemsAllUp"]) {
       expect(inventory[`${NS}${id}`], id).toBeDefined();
     }
+  });
+
+  it("gives every duration a role that says so — in the code and in the tree", () => {
+    const commons: Array<[string, ioBroker.StateCommon]> = [
+      ...buildMetricDefs().map((def): [string, ioBroker.StateCommon] => [def.id, commonFor(def)]),
+      ...Object.entries(LEAF_COMMONS).map(([id, make]): [string, ioBroker.StateCommon] => [id, make()]),
+      ...ids.map((id): [string, ioBroker.StateCommon] => [id, inventory[id].common as unknown as ioBroker.StateCommon]),
+    ];
+    const durations = commons.filter(([, common]) => ["ms", "s", "min", "h"].includes(common.unit ?? ""));
+    expect(durations.length).toBeGreaterThan(9);
+    const wrong = durations.filter(([, common]) => !["time.span", "value.interval"].includes(common.role));
+    expect(wrong.map(([id, common]) => `${id}: ${common.role}`)).toEqual([]);
   });
 
   it("every description is a complete translation object", () => {

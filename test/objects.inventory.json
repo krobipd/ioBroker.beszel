@@ -722,7 +722,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -1650,7 +1650,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -2152,7 +2152,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -3832,7 +3832,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -5610,7 +5610,7 @@
         "zh-cn": "单次读操作的平均耗时。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -5648,7 +5648,7 @@
         "zh-cn": "单次写操作的平均耗时。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -7028,7 +7028,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -7488,7 +7488,7 @@
         "zh-cn": "最近窗口内成功探测的平均响应；若没有探测成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -7526,7 +7526,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -7564,7 +7564,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -7602,7 +7602,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -7920,7 +7920,7 @@
         "zh-cn": "最近窗口内成功探测的平均响应；若没有探测成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -7958,7 +7958,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -7996,7 +7996,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8034,7 +8034,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8352,7 +8352,7 @@
         "zh-cn": "最近窗口内成功探测的平均响应；若没有探测成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8390,7 +8390,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8428,7 +8428,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8466,7 +8466,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8808,7 +8808,7 @@
         "zh-cn": "最近窗口内成功探测的平均响应；若没有探测成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8846,7 +8846,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8884,7 +8884,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -8922,7 +8922,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -9264,7 +9264,7 @@
         "zh-cn": "最近窗口内成功探测的平均响应；若没有探测成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -9302,7 +9302,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -9340,7 +9340,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -9378,7 +9378,7 @@
         "zh-cn": "基于最近一小时内成功的探测；若均未成功则为空。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -10676,7 +10676,7 @@
         "zh-cn": "硬盘一生中的累计通电小时数。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "h",
       "read": true,
       "write": false
@@ -10925,7 +10925,7 @@
         "zh-cn": "硬盘一生中的累计通电小时数。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "h",
       "read": true,
       "write": false
@@ -13417,7 +13417,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -15307,7 +15307,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -16457,7 +16457,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -17716,7 +17716,7 @@
         "zh-cn": "单次读操作的平均耗时。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -17754,7 +17754,7 @@
         "zh-cn": "单次写操作的平均耗时。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "ms",
       "read": true,
       "write": false
@@ -18702,7 +18702,7 @@
         "zh-cn": "运行时间"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "s",
       "read": true,
       "write": false
@@ -19315,7 +19315,7 @@
         "zh-cn": "硬盘一生中的累计通电小时数。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "h",
       "read": true,
       "write": false
@@ -19564,7 +19564,7 @@
         "zh-cn": "硬盘一生中的累计通电小时数。"
       },
       "type": "number",
-      "role": "value",
+      "role": "time.span",
       "unit": "h",
       "read": true,
       "write": false

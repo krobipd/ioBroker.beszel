@@ -320,6 +320,7 @@ beszel.0.
 - New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
+- Changed: uptime, power-on hours, response times and disk wait times are marked as durations (role `time.span`)
 - Changed: requires js-controller 8.0.2 and admin 8.3.31
 
 ### 0.19.0 (2026-09-25) — stable
