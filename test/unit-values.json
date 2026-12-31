@@ -1,0 +1,1681 @@
+{
+  "systems.backup_nas.info.uptime": {
+    "id": "systems.backup_nas.info.uptime",
+    "recorded": 86400,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.cpu.usage": {
+    "id": "systems.build_vm.cpu.usage",
+    "recorded": 3.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.disk.percent": {
+    "id": "systems.build_vm.disk.percent",
+    "recorded": 31.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.disk.read": {
+    "id": "systems.build_vm.disk.read",
+    "recorded": 1048576,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.disk.total": {
+    "id": "systems.build_vm.disk.total",
+    "recorded": 40.0,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.disk.total_read": {
+    "id": "systems.build_vm.disk.total_read",
+    "recorded": 2147483648,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.disk.total_write": {
+    "id": "systems.build_vm.disk.total_write",
+    "recorded": 1073741824,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.disk.used": {
+    "id": "systems.build_vm.disk.used",
+    "recorded": 12.4,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.disk.write": {
+    "id": "systems.build_vm.disk.write",
+    "recorded": 524288,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.info.uptime": {
+    "id": "systems.build_vm.info.uptime",
+    "recorded": 4321,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.memory.buffers": {
+    "id": "systems.build_vm.memory.buffers",
+    "recorded": 0.3,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.memory.percent": {
+    "id": "systems.build_vm.memory.percent",
+    "recorded": 30.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.memory.total": {
+    "id": "systems.build_vm.memory.total",
+    "recorded": 4.0,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.memory.used": {
+    "id": "systems.build_vm.memory.used",
+    "recorded": 1.2,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.network.recv": {
+    "id": "systems.build_vm.network.recv",
+    "recorded": 209715,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.build_vm.network.sent": {
+    "id": "systems.build_vm.network.sent",
+    "recorded": 104857,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.fresh_agent.info.uptime": {
+    "id": "systems.fresh_agent.info.uptime",
+    "recorded": 60,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core0": {
+    "id": "systems.gaming_pc.cpu.cores.core0",
+    "recorded": 14,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core1": {
+    "id": "systems.gaming_pc.cpu.cores.core1",
+    "recorded": 11,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core10": {
+    "id": "systems.gaming_pc.cpu.cores.core10",
+    "recorded": 9,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core11": {
+    "id": "systems.gaming_pc.cpu.cores.core11",
+    "recorded": 12,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core12": {
+    "id": "systems.gaming_pc.cpu.cores.core12",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core13": {
+    "id": "systems.gaming_pc.cpu.cores.core13",
+    "recorded": 14,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core14": {
+    "id": "systems.gaming_pc.cpu.cores.core14",
+    "recorded": 13,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core15": {
+    "id": "systems.gaming_pc.cpu.cores.core15",
+    "recorded": 11,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core2": {
+    "id": "systems.gaming_pc.cpu.cores.core2",
+    "recorded": 9,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core3": {
+    "id": "systems.gaming_pc.cpu.cores.core3",
+    "recorded": 16,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core4": {
+    "id": "systems.gaming_pc.cpu.cores.core4",
+    "recorded": 12,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core5": {
+    "id": "systems.gaming_pc.cpu.cores.core5",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core6": {
+    "id": "systems.gaming_pc.cpu.cores.core6",
+    "recorded": 13,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core7": {
+    "id": "systems.gaming_pc.cpu.cores.core7",
+    "recorded": 8,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core8": {
+    "id": "systems.gaming_pc.cpu.cores.core8",
+    "recorded": 15,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.cores.core9": {
+    "id": "systems.gaming_pc.cpu.cores.core9",
+    "recorded": 11,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.idle": {
+    "id": "systems.gaming_pc.cpu.idle",
+    "recorded": 67.6,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.iowait": {
+    "id": "systems.gaming_pc.cpu.iowait",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.steal": {
+    "id": "systems.gaming_pc.cpu.steal",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.system": {
+    "id": "systems.gaming_pc.cpu.system",
+    "recorded": 4.3,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.usage": {
+    "id": "systems.gaming_pc.cpu.usage",
+    "recorded": 22.4,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.cpu.user": {
+    "id": "systems.gaming_pc.cpu.user",
+    "recorded": 8.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.disk.percent": {
+    "id": "systems.gaming_pc.disk.percent",
+    "recorded": 71.3,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.disk.read": {
+    "id": "systems.gaming_pc.disk.read",
+    "recorded": 4043576,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.disk.total": {
+    "id": "systems.gaming_pc.disk.total",
+    "recorded": 953.2,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.disk.used": {
+    "id": "systems.gaming_pc.disk.used",
+    "recorded": 679.6,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.disk.write": {
+    "id": "systems.gaming_pc.disk.write",
+    "recorded": 662448,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.filesystems.*.disk_percent": {
+    "id": "systems.gaming_pc.filesystems.d.disk_percent",
+    "computed": {
+      "quotient": [
+        {
+          "recorded": 748.9,
+          "unit": "GB",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 1863.0,
+          "unit": "GB",
+          "file": "test/fixtures/inventory/hub.json"
+        }
+      ]
+    }
+  },
+  "systems.gaming_pc.filesystems.*.disk_total": {
+    "id": "systems.gaming_pc.filesystems.d.disk_total",
+    "recorded": 1863.0,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.filesystems.*.disk_used": {
+    "id": "systems.gaming_pc.filesystems.d.disk_used",
+    "recorded": 748.9,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.filesystems.*.read_speed": {
+    "id": "systems.gaming_pc.filesystems.d.read_speed",
+    "recorded": 4043439,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.filesystems.*.write_speed": {
+    "id": "systems.gaming_pc.filesystems.d.write_speed",
+    "recorded": 662426,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.gpu.*.memory_total": {
+    "id": "systems.gaming_pc.gpu.0.memory_total",
+    "recorded": 12282,
+    "unit": "MB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.gpu.*.memory_used": {
+    "id": "systems.gaming_pc.gpu.0.memory_used",
+    "recorded": 3100,
+    "unit": "MB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.gpu.*.power": {
+    "id": "systems.gaming_pc.gpu.0.power",
+    "recorded": 88.0,
+    "unit": "W",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.gpu.*.usage": {
+    "id": "systems.gaming_pc.gpu.0.usage",
+    "recorded": 35.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.info.uptime": {
+    "id": "systems.gaming_pc.info.uptime",
+    "recorded": 98765,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.memory.percent": {
+    "id": "systems.gaming_pc.memory.percent",
+    "recorded": 45.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.memory.swap_total": {
+    "id": "systems.gaming_pc.memory.swap_total",
+    "recorded": 4.8,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.memory.swap_used": {
+    "id": "systems.gaming_pc.memory.swap_used",
+    "recorded": 0.2,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.memory.total": {
+    "id": "systems.gaming_pc.memory.total",
+    "recorded": 31.9,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.memory.used": {
+    "id": "systems.gaming_pc.memory.used",
+    "recorded": 14.4,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.network.interfaces.*.down": {
+    "id": "systems.gaming_pc.network.interfaces.ethernet.down",
+    "recorded": 1048576,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.network.interfaces.*.total_down": {
+    "id": "systems.gaming_pc.network.interfaces.ethernet.total_down",
+    "recorded": 187904819200,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.network.interfaces.*.total_up": {
+    "id": "systems.gaming_pc.network.interfaces.ethernet.total_up",
+    "recorded": 44040192000,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.network.interfaces.*.up": {
+    "id": "systems.gaming_pc.network.interfaces.ethernet.up",
+    "recorded": 52428,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.network.recv": {
+    "id": "systems.gaming_pc.network.recv",
+    "recorded": 1048576,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.gaming_pc.network.sent": {
+    "id": "systems.gaming_pc.network.sent",
+    "recorded": 52428,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.battery.batteries.bat0": {
+    "id": "systems.homelab_server.battery.batteries.bat0",
+    "recorded": 87,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.battery.batteries.bat1": {
+    "id": "systems.homelab_server.battery.batteries.bat1",
+    "recorded": 100,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.battery.percent": {
+    "id": "systems.homelab_server.battery.percent",
+    "recorded": 87,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.containers.*.cpu": {
+    "id": "systems.homelab_server.containers.nginx.cpu",
+    "recorded": 0.8,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.containers.*.memory": {
+    "id": "systems.homelab_server.containers.nginx.memory",
+    "recorded": 128.5,
+    "unit": "MB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.containers.*.network": {
+    "id": "systems.homelab_server.containers.nginx.network",
+    "recorded": 1536,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.cores.core0": {
+    "id": "systems.homelab_server.cpu.cores.core0",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.cores.core1": {
+    "id": "systems.homelab_server.cpu.cores.core1",
+    "recorded": 30,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.cores.core2": {
+    "id": "systems.homelab_server.cpu.cores.core2",
+    "recorded": 12,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.cores.core3": {
+    "id": "systems.homelab_server.cpu.cores.core3",
+    "recorded": 8,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.idle": {
+    "id": "systems.homelab_server.cpu.idle",
+    "recorded": 82.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.iowait": {
+    "id": "systems.homelab_server.cpu.iowait",
+    "recorded": 1.2,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.steal": {
+    "id": "systems.homelab_server.cpu.steal",
+    "recorded": 0.4,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.system": {
+    "id": "systems.homelab_server.cpu.system",
+    "recorded": 4.3,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.usage": {
+    "id": "systems.homelab_server.cpu.usage",
+    "recorded": 23.5,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.cpu.user": {
+    "id": "systems.homelab_server.cpu.user",
+    "recorded": 12.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.io_await_read": {
+    "id": "systems.homelab_server.disk.io_await_read",
+    "recorded": 0.9,
+    "unit": "ms",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.io_await_write": {
+    "id": "systems.homelab_server.disk.io_await_write",
+    "recorded": 1.4,
+    "unit": "ms",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.io_util": {
+    "id": "systems.homelab_server.disk.io_util",
+    "recorded": 7.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.percent": {
+    "id": "systems.homelab_server.disk.percent",
+    "recorded": 22.6,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.read": {
+    "id": "systems.homelab_server.disk.read",
+    "recorded": 13107200,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.total": {
+    "id": "systems.homelab_server.disk.total",
+    "recorded": 931.5,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.total_read": {
+    "id": "systems.homelab_server.disk.total_read",
+    "recorded": 53687091200,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.total_write": {
+    "id": "systems.homelab_server.disk.total_write",
+    "recorded": 10737418240,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.used": {
+    "id": "systems.homelab_server.disk.used",
+    "recorded": 210.4,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.disk.write": {
+    "id": "systems.homelab_server.disk.write",
+    "recorded": 34708275,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.fans.nct6775_cpu_fan": {
+    "id": "systems.homelab_server.fans.nct6775_cpu_fan",
+    "recorded": 1202,
+    "unit": "rpm",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.fans.nct6775_fan1": {
+    "id": "systems.homelab_server.fans.nct6775_fan1",
+    "recorded": 1200,
+    "unit": "rpm",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.filesystems.*.disk_percent": {
+    "id": "systems.homelab_server.filesystems.data.disk_percent",
+    "computed": {
+      "quotient": [
+        {
+          "recorded": 1800.5,
+          "unit": "GB",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 3726.0,
+          "unit": "GB",
+          "file": "test/fixtures/inventory/hub.json"
+        }
+      ]
+    }
+  },
+  "systems.homelab_server.filesystems.*.disk_total": {
+    "id": "systems.homelab_server.filesystems.data.disk_total",
+    "recorded": 3726.0,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.filesystems.*.disk_used": {
+    "id": "systems.homelab_server.filesystems.data.disk_used",
+    "recorded": 1800.5,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.filesystems.*.read_speed": {
+    "id": "systems.homelab_server.filesystems.data.read_speed",
+    "recorded": 5452595,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.filesystems.*.total_read": {
+    "id": "systems.homelab_server.filesystems.data.total_read",
+    "recorded": 3221225472,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.filesystems.*.total_write": {
+    "id": "systems.homelab_server.filesystems.data.total_write",
+    "recorded": 1073741824,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.filesystems.*.write_speed": {
+    "id": "systems.homelab_server.filesystems.data.write_speed",
+    "recorded": 9227468,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.gpu.*.memory_total": {
+    "id": "systems.homelab_server.gpu.0.memory_total",
+    "recorded": 12288,
+    "unit": "MB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.gpu.*.memory_used": {
+    "id": "systems.homelab_server.gpu.0.memory_used",
+    "recorded": 2048,
+    "unit": "MB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.gpu.*.power": {
+    "id": "systems.homelab_server.gpu.0.power",
+    "recorded": 45.2,
+    "unit": "W",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.gpu.*.usage": {
+    "id": "systems.homelab_server.gpu.0.usage",
+    "recorded": 12.5,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.gpu.*.engines.render_3d": {
+    "id": "systems.homelab_server.gpu.i0.engines.render_3d",
+    "recorded": 10.5,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.gpu.*.engines.video": {
+    "id": "systems.homelab_server.gpu.i0.engines.video",
+    "recorded": 2.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.gpu.*.power_package": {
+    "id": "systems.homelab_server.gpu.i0.power_package",
+    "recorded": 9.8,
+    "unit": "W",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.info.uptime": {
+    "id": "systems.homelab_server.info.uptime",
+    "recorded": 1234567,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.memory.buffers": {
+    "id": "systems.homelab_server.memory.buffers",
+    "recorded": 4.1,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.memory.percent": {
+    "id": "systems.homelab_server.memory.percent",
+    "recorded": 39.4,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.memory.swap_total": {
+    "id": "systems.homelab_server.memory.swap_total",
+    "recorded": 8,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.memory.swap_used": {
+    "id": "systems.homelab_server.memory.swap_used",
+    "recorded": 0.5,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.memory.total": {
+    "id": "systems.homelab_server.memory.total",
+    "recorded": 31.2,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.memory.used": {
+    "id": "systems.homelab_server.memory.used",
+    "recorded": 12.3,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.memory.zfs_arc": {
+    "id": "systems.homelab_server.memory.zfs_arc",
+    "recorded": 2.2,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.monitors.*.interval": {
+    "id": "systems.homelab_server.monitors.dns_example_invalid.interval",
+    "recorded": 3600,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.monitors.*.loss_1h": {
+    "id": "systems.homelab_server.monitors.icmp_1_1_1_1.loss_1h",
+    "recorded": 1.7,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.monitors.*.response": {
+    "id": "systems.homelab_server.monitors.http_https_example_org_health.response",
+    "recorded": 47400,
+    "unit": "µs",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.monitors.*.response_avg_1h": {
+    "id": "systems.homelab_server.monitors.http_https_example_org_health.response_avg_1h",
+    "recorded": 51200,
+    "unit": "µs",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.monitors.*.response_max_1h": {
+    "id": "systems.homelab_server.monitors.http_https_example_org_health.response_max_1h",
+    "recorded": 88200,
+    "unit": "µs",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.monitors.*.response_min_1h": {
+    "id": "systems.homelab_server.monitors.http_https_example_org_health.response_min_1h",
+    "recorded": 40100,
+    "unit": "µs",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.monitors.*.last_probe_loss": {
+    "id": "systems.homelab_server.monitors.tcp_2001_db8_10_22.last_probe_loss",
+    "computed": {
+      "quotient": [
+        {
+          "difference": [
+            {
+              "recorded": 1,
+              "unit": "ratio",
+              "file": "test/fixtures/inventory/hub.json"
+            },
+            {
+              "recorded": 0,
+              "unit": "ratio",
+              "file": "test/fixtures/inventory/hub.json"
+            }
+          ]
+        },
+        {
+          "recorded": 1,
+          "unit": "ratio",
+          "file": "test/fixtures/inventory/hub.json"
+        }
+      ]
+    }
+  },
+  "systems.homelab_server.network.interfaces.*.down": {
+    "id": "systems.homelab_server.network.interfaces.eth0.down",
+    "recorded": 4800000,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.network.interfaces.*.total_down": {
+    "id": "systems.homelab_server.network.interfaces.eth0.total_down",
+    "recorded": 123456789,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.network.interfaces.*.total_up": {
+    "id": "systems.homelab_server.network.interfaces.eth0.total_up",
+    "recorded": 987654321,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.network.interfaces.*.up": {
+    "id": "systems.homelab_server.network.interfaces.eth0.up",
+    "recorded": 1200000,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.network.recv": {
+    "id": "systems.homelab_server.network.recv",
+    "recorded": 5033165,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.network.sent": {
+    "id": "systems.homelab_server.network.sent",
+    "recorded": 1258291,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.services.*.cpu": {
+    "id": "systems.homelab_server.services.ssh.cpu",
+    "recorded": 0.4,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.services.*.cpu_peak": {
+    "id": "systems.homelab_server.services.backup_sync.cpu_peak",
+    "recorded": 1.4,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.services.*.memory": {
+    "id": "systems.homelab_server.services.cron.memory",
+    "recorded": 2097152,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.services.*.memory_peak": {
+    "id": "systems.homelab_server.services.backup_sync.memory_peak",
+    "recorded": 52428800,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.smart.*.capacity": {
+    "id": "systems.homelab_server.smart.dev_nvme0n1.capacity",
+    "recorded": 2000398934016,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.smart.*.power_on_hours": {
+    "id": "systems.homelab_server.smart.dev_nvme0n1.power_on_hours",
+    "recorded": 2210,
+    "unit": "h",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.smart.*.temperature": {
+    "id": "systems.homelab_server.smart.dev_sda.temperature",
+    "recorded": 34,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.temperature.average": {
+    "id": "systems.homelab_server.temperature.average",
+    "computed": {
+      "mean": [
+        {
+          "recorded": 54,
+          "unit": "°C",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 51,
+          "unit": "°C",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 47,
+          "unit": "°C",
+          "file": "test/fixtures/inventory/hub.json"
+        }
+      ]
+    }
+  },
+  "systems.homelab_server.temperature.max": {
+    "id": "systems.homelab_server.temperature.max",
+    "recorded": 54,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.temperature.sensors.acpitz": {
+    "id": "systems.homelab_server.temperature.sensors.acpitz",
+    "recorded": 47,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.temperature.sensors.coretemp_core_0": {
+    "id": "systems.homelab_server.temperature.sensors.coretemp_core_0",
+    "recorded": 51,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.temperature.sensors.coretemp_package_id_0": {
+    "id": "systems.homelab_server.temperature.sensors.coretemp_package_id_0",
+    "recorded": 54,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.temperature.sensors.nvme_composite": {
+    "id": "systems.homelab_server.temperature.sensors.nvme_composite",
+    "recorded": 41,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.zfs.*.disk_percent": {
+    "id": "systems.homelab_server.zfs.backup_pool.disk_percent",
+    "computed": {
+      "quotient": [
+        {
+          "recorded": 1700.0,
+          "unit": "GB",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 1863.0,
+          "unit": "GB",
+          "file": "test/fixtures/inventory/hub.json"
+        }
+      ]
+    }
+  },
+  "systems.homelab_server.zfs.*.disk_total": {
+    "id": "systems.homelab_server.zfs.backup_pool.disk_total",
+    "recorded": 1863.0,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.zfs.*.disk_used": {
+    "id": "systems.homelab_server.zfs.backup_pool.disk_used",
+    "recorded": 1700.0,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.zfs.*.read_speed": {
+    "id": "systems.homelab_server.zfs.tank.read_speed",
+    "recorded": 5242880,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.zfs.*.write_speed": {
+    "id": "systems.homelab_server.zfs.tank.write_speed",
+    "recorded": 1048576,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.zfs.*.datasets.*.avail": {
+    "id": "systems.homelab_server.zfs.tank.datasets.tank_empty.avail",
+    "recorded": 2147483648,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.homelab_server.zfs.*.datasets.*.used": {
+    "id": "systems.homelab_server.zfs.tank.datasets.tank_media.used",
+    "recorded": 1073741824,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.cpu.usage": {
+    "id": "systems.legacy_pi.cpu.usage",
+    "recorded": 15.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.disk.percent": {
+    "id": "systems.legacy_pi.disk.percent",
+    "recorded": 45.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.disk.read": {
+    "id": "systems.legacy_pi.disk.read",
+    "recorded": 209715,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.disk.total": {
+    "id": "systems.legacy_pi.disk.total",
+    "recorded": 29.1,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.disk.used": {
+    "id": "systems.legacy_pi.disk.used",
+    "recorded": 13.1,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.disk.write": {
+    "id": "systems.legacy_pi.disk.write",
+    "recorded": 943718,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.info.uptime": {
+    "id": "systems.legacy_pi.info.uptime",
+    "recorded": 7200,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.memory.buffers": {
+    "id": "systems.legacy_pi.memory.buffers",
+    "recorded": 0.9,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.memory.percent": {
+    "id": "systems.legacy_pi.memory.percent",
+    "recorded": 60.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.memory.swap_total": {
+    "id": "systems.legacy_pi.memory.swap_total",
+    "recorded": 9.83,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.memory.swap_used": {
+    "id": "systems.legacy_pi.memory.swap_used",
+    "recorded": 2.22,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.memory.total": {
+    "id": "systems.legacy_pi.memory.total",
+    "recorded": 3.7,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.memory.used": {
+    "id": "systems.legacy_pi.memory.used",
+    "recorded": 2.2,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.network.interfaces.*.down": {
+    "id": "systems.legacy_pi.network.interfaces.eth0.down",
+    "recorded": 20480,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.network.interfaces.*.total_down": {
+    "id": "systems.legacy_pi.network.interfaces.eth0.total_down",
+    "recorded": 5368709120,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.network.interfaces.*.total_up": {
+    "id": "systems.legacy_pi.network.interfaces.eth0.total_up",
+    "recorded": 1073741824,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.network.interfaces.*.up": {
+    "id": "systems.legacy_pi.network.interfaces.eth0.up",
+    "recorded": 4096,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.network.recv": {
+    "id": "systems.legacy_pi.network.recv",
+    "recorded": 20480,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.network.sent": {
+    "id": "systems.legacy_pi.network.sent",
+    "recorded": 4096,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.temperature.average": {
+    "id": "systems.legacy_pi.temperature.average",
+    "recorded": 52,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.temperature.max": {
+    "id": "systems.legacy_pi.temperature.max",
+    "recorded": 52,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.legacy_pi.temperature.sensors.cpu_thermal": {
+    "id": "systems.legacy_pi.temperature.sensors.cpu_thermal",
+    "recorded": 52,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.battery.batteries.primary": {
+    "id": "systems.macbook_air.battery.batteries.primary",
+    "recorded": 77,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.battery.percent": {
+    "id": "systems.macbook_air.battery.percent",
+    "recorded": 77,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.cores.core0": {
+    "id": "systems.macbook_air.cpu.cores.core0",
+    "recorded": 36,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.cores.core1": {
+    "id": "systems.macbook_air.cpu.cores.core1",
+    "recorded": 33,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.cores.core2": {
+    "id": "systems.macbook_air.cpu.cores.core2",
+    "recorded": 31,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.cores.core3": {
+    "id": "systems.macbook_air.cpu.cores.core3",
+    "recorded": 27,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.cores.core4": {
+    "id": "systems.macbook_air.cpu.cores.core4",
+    "recorded": 38,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.cores.core5": {
+    "id": "systems.macbook_air.cpu.cores.core5",
+    "recorded": 32,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.cores.core6": {
+    "id": "systems.macbook_air.cpu.cores.core6",
+    "recorded": 22,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.cores.core7": {
+    "id": "systems.macbook_air.cpu.cores.core7",
+    "recorded": 17,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.idle": {
+    "id": "systems.macbook_air.cpu.idle",
+    "recorded": 50.51,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.iowait": {
+    "id": "systems.macbook_air.cpu.iowait",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.steal": {
+    "id": "systems.macbook_air.cpu.steal",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.system": {
+    "id": "systems.macbook_air.cpu.system",
+    "recorded": 13.61,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.usage": {
+    "id": "systems.macbook_air.cpu.usage",
+    "recorded": 39.48,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.cpu.user": {
+    "id": "systems.macbook_air.cpu.user",
+    "recorded": 15.87,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.disk.percent": {
+    "id": "systems.macbook_air.disk.percent",
+    "recorded": 95.11,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.disk.read": {
+    "id": "systems.macbook_air.disk.read",
+    "recorded": 19367766,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.disk.total": {
+    "id": "systems.macbook_air.disk.total",
+    "recorded": 228.27,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.disk.total_read": {
+    "id": "systems.macbook_air.disk.total_read",
+    "recorded": 8988089032704,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.disk.total_write": {
+    "id": "systems.macbook_air.disk.total_write",
+    "recorded": 1516381192192,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.disk.used": {
+    "id": "systems.macbook_air.disk.used",
+    "recorded": 217.11,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.disk.write": {
+    "id": "systems.macbook_air.disk.write",
+    "recorded": 5640719,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.info.uptime": {
+    "id": "systems.macbook_air.info.uptime",
+    "recorded": 741596,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.memory.buffers": {
+    "id": "systems.macbook_air.memory.buffers",
+    "recorded": 1.05,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.memory.percent": {
+    "id": "systems.macbook_air.memory.percent",
+    "recorded": 85.96,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.memory.total": {
+    "id": "systems.macbook_air.memory.total",
+    "recorded": 8,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.memory.used": {
+    "id": "systems.macbook_air.memory.used",
+    "recorded": 6.88,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.network.interfaces.*.down": {
+    "id": "systems.macbook_air.network.interfaces.en0.down",
+    "recorded": 6357,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.network.interfaces.*.total_down": {
+    "id": "systems.macbook_air.network.interfaces.en0.total_down",
+    "recorded": 1068231141906,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.network.interfaces.*.total_up": {
+    "id": "systems.macbook_air.network.interfaces.en0.total_up",
+    "recorded": 565399660927,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.network.interfaces.*.up": {
+    "id": "systems.macbook_air.network.interfaces.en0.up",
+    "recorded": 11105,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.network.recv": {
+    "id": "systems.macbook_air.network.recv",
+    "recorded": 6357,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.network.sent": {
+    "id": "systems.macbook_air.network.sent",
+    "recorded": 11105,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.temperature.average": {
+    "id": "systems.macbook_air.temperature.average",
+    "computed": {
+      "mean": [
+        {
+          "recorded": 45.87,
+          "unit": "°C",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 44.8,
+          "unit": "°C",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 37,
+          "unit": "°C",
+          "file": "test/fixtures/inventory/hub.json"
+        }
+      ]
+    }
+  },
+  "systems.macbook_air.temperature.max": {
+    "id": "systems.macbook_air.temperature.max",
+    "recorded": 45.87,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.temperature.sensors.gas_gauge_battery": {
+    "id": "systems.macbook_air.temperature.sensors.gas_gauge_battery",
+    "recorded": 29.2,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.temperature.sensors.nand_ch0_temp": {
+    "id": "systems.macbook_air.temperature.sensors.nand_ch0_temp",
+    "recorded": 37,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.temperature.sensors.pmu_tdie1": {
+    "id": "systems.macbook_air.temperature.sensors.pmu_tdie1",
+    "recorded": 45.87,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.macbook_air.temperature.sensors.pmu_tdie2": {
+    "id": "systems.macbook_air.temperature.sensors.pmu_tdie2",
+    "recorded": 44.8,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.media_server.info.uptime": {
+    "id": "systems.media_server.info.uptime",
+    "recorded": 3600,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.containers.*.cpu": {
+    "id": "systems.podman_host.containers.immich_server.cpu",
+    "recorded": 6.3,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.containers.*.memory": {
+    "id": "systems.podman_host.containers.immich_server.memory",
+    "recorded": 1024.0,
+    "unit": "MB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.containers.*.network": {
+    "id": "systems.podman_host.containers.immich_server.network",
+    "recorded": 20480,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.cores.core0": {
+    "id": "systems.podman_host.cpu.cores.core0",
+    "recorded": 9,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.cores.core1": {
+    "id": "systems.podman_host.cpu.cores.core1",
+    "recorded": 7,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.cores.core2": {
+    "id": "systems.podman_host.cpu.cores.core2",
+    "recorded": 8,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.cores.core3": {
+    "id": "systems.podman_host.cpu.cores.core3",
+    "recorded": 9,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.idle": {
+    "id": "systems.podman_host.cpu.idle",
+    "recorded": 81.8,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.iowait": {
+    "id": "systems.podman_host.cpu.iowait",
+    "recorded": 1.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.steal": {
+    "id": "systems.podman_host.cpu.steal",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.system": {
+    "id": "systems.podman_host.cpu.system",
+    "recorded": 2.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.usage": {
+    "id": "systems.podman_host.cpu.usage",
+    "recorded": 17.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.cpu.user": {
+    "id": "systems.podman_host.cpu.user",
+    "recorded": 5.1,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.io_await_read": {
+    "id": "systems.podman_host.disk.io_await_read",
+    "recorded": 0.8,
+    "unit": "ms",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.io_await_write": {
+    "id": "systems.podman_host.disk.io_await_write",
+    "recorded": 0.69,
+    "unit": "ms",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.io_util": {
+    "id": "systems.podman_host.disk.io_util",
+    "recorded": 0.6,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.percent": {
+    "id": "systems.podman_host.disk.percent",
+    "recorded": 33.3,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.read": {
+    "id": "systems.podman_host.disk.read",
+    "recorded": 419430,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.total": {
+    "id": "systems.podman_host.disk.total",
+    "recorded": 115.6,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.total_read": {
+    "id": "systems.podman_host.disk.total_read",
+    "recorded": 21474836480,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.total_write": {
+    "id": "systems.podman_host.disk.total_write",
+    "recorded": 8589934592,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.used": {
+    "id": "systems.podman_host.disk.used",
+    "recorded": 38.5,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.disk.write": {
+    "id": "systems.podman_host.disk.write",
+    "recorded": 662448,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.gpu.*.engines.render_3d": {
+    "id": "systems.podman_host.gpu.i0.engines.render_3d",
+    "recorded": 4.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.gpu.*.engines.video": {
+    "id": "systems.podman_host.gpu.i0.engines.video",
+    "recorded": 10,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.gpu.*.power": {
+    "id": "systems.podman_host.gpu.i0.power",
+    "recorded": 2.3,
+    "unit": "W",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.gpu.*.power_package": {
+    "id": "systems.podman_host.gpu.i0.power_package",
+    "recorded": 6.1,
+    "unit": "W",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.gpu.*.usage": {
+    "id": "systems.podman_host.gpu.i0.usage",
+    "recorded": 4.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.info.uptime": {
+    "id": "systems.podman_host.info.uptime",
+    "recorded": 55555,
+    "unit": "s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.memory.buffers": {
+    "id": "systems.podman_host.memory.buffers",
+    "recorded": 5.2,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.memory.percent": {
+    "id": "systems.podman_host.memory.percent",
+    "recorded": 51.0,
+    "unit": "%",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.memory.swap_total": {
+    "id": "systems.podman_host.memory.swap_total",
+    "recorded": 9.83,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.memory.swap_used": {
+    "id": "systems.podman_host.memory.swap_used",
+    "recorded": 2.22,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.memory.total": {
+    "id": "systems.podman_host.memory.total",
+    "recorded": 15.4,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.memory.used": {
+    "id": "systems.podman_host.memory.used",
+    "recorded": 7.9,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.network.interfaces.*.down": {
+    "id": "systems.podman_host.network.interfaces.enp1s0.down",
+    "recorded": 236000,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.network.interfaces.*.total_down": {
+    "id": "systems.podman_host.network.interfaces.enp1s0.total_down",
+    "recorded": 85899345920,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.network.interfaces.*.total_up": {
+    "id": "systems.podman_host.network.interfaces.enp1s0.total_up",
+    "recorded": 9663676416,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.network.interfaces.*.up": {
+    "id": "systems.podman_host.network.interfaces.enp1s0.up",
+    "recorded": 26214,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.network.recv": {
+    "id": "systems.podman_host.network.recv",
+    "recorded": 236000,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.network.sent": {
+    "id": "systems.podman_host.network.sent",
+    "recorded": 26214,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.smart.*.capacity": {
+    "id": "systems.podman_host.smart.dev_md0.capacity",
+    "recorded": 7999415386112,
+    "unit": "B",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.temperature.average": {
+    "id": "systems.podman_host.temperature.average",
+    "computed": {
+      "mean": [
+        {
+          "recorded": 46,
+          "unit": "°C",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 39,
+          "unit": "°C",
+          "file": "test/fixtures/inventory/hub.json"
+        }
+      ]
+    }
+  },
+  "systems.podman_host.temperature.max": {
+    "id": "systems.podman_host.temperature.max",
+    "recorded": 46,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.temperature.sensors.coretemp_package_id_0": {
+    "id": "systems.podman_host.temperature.sensors.coretemp_package_id_0",
+    "recorded": 46,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.temperature.sensors.mmcblk0": {
+    "id": "systems.podman_host.temperature.sensors.mmcblk0",
+    "recorded": 39,
+    "unit": "°C",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.zfs.*.disk_percent": {
+    "id": "systems.podman_host.zfs.b_0d4f6a2e_5c1b_4e8a_9f3d_7a2b1c6e8f40.disk_percent",
+    "computed": {
+      "quotient": [
+        {
+          "recorded": 912.4,
+          "unit": "GB",
+          "file": "test/fixtures/inventory/hub.json"
+        },
+        {
+          "recorded": 1862.0,
+          "unit": "GB",
+          "file": "test/fixtures/inventory/hub.json"
+        }
+      ]
+    }
+  },
+  "systems.podman_host.zfs.*.disk_total": {
+    "id": "systems.podman_host.zfs.b_0d4f6a2e_5c1b_4e8a_9f3d_7a2b1c6e8f40.disk_total",
+    "recorded": 1862.0,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.zfs.*.disk_used": {
+    "id": "systems.podman_host.zfs.b_0d4f6a2e_5c1b_4e8a_9f3d_7a2b1c6e8f40.disk_used",
+    "recorded": 912.4,
+    "unit": "GB",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.zfs.*.read_speed": {
+    "id": "systems.podman_host.zfs.b_0d4f6a2e_5c1b_4e8a_9f3d_7a2b1c6e8f40.read_speed",
+    "recorded": 104857,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  },
+  "systems.podman_host.zfs.*.write_speed": {
+    "id": "systems.podman_host.zfs.b_0d4f6a2e_5c1b_4e8a_9f3d_7a2b1c6e8f40.write_speed",
+    "recorded": 662426,
+    "unit": "B/s",
+    "file": "test/fixtures/inventory/hub.json"
+  }
+}
