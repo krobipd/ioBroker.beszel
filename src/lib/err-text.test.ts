@@ -1,7 +1,8 @@
-// Fleet master test of errText (Entwicklung/CLAUDE_CODING.md § Fehlertext-Helfer).
+// Fleet master — the release run requires this file byte for byte in every adapter; change it in
+// Entwicklung/.consistency-master, never in an adapter.
 import http from "node:http";
 import net from "node:net";
-import { errText } from "./coerce";
+import { errText } from "./err-text";
 
 /** A port nothing listens on. */
 async function closedPort(): Promise<number> {
@@ -22,10 +23,17 @@ async function rejection(p: Promise<unknown>): Promise<unknown> {
 }
 
 describe("errText — measured Node errors", () => {
-  it("fetch, unknown host: the DNS reason", async () => {
-    // `.invalid` never resolves (RFC 6761); a runner without DNS says EAI_AGAIN instead of ENOTFOUND.
-    expect(errText(await rejection(fetch("http://nonexistent.invalid/")))).toMatch(
-      /^fetch failed \(getaddrinfo E[A-Z_]+ nonexistent\.invalid\)$/,
+  it("fetch, unknown host: the DNS reason", () => {
+    // The shape fetch rejects with for a name no resolver knows (`.invalid` never resolves, RFC 6761). Built here
+    // since round 174: the real call waits for the runner's resolver, and a slow one ran into the test's time limit —
+    // a master test names no host the machine must resolve.
+    const cause = Object.assign(new Error("getaddrinfo ENOTFOUND nonexistent.invalid"), {
+      code: "ENOTFOUND",
+      syscall: "getaddrinfo",
+      hostname: "nonexistent.invalid",
+    });
+    expect(errText(new TypeError("fetch failed", { cause }))).toBe(
+      "fetch failed (getaddrinfo ENOTFOUND nonexistent.invalid)",
     );
   });
   it("fetch, refused on an address: the socket reason", async () => {
@@ -38,18 +46,25 @@ describe("errText — measured Node errors", () => {
     const srv = http.createServer(q => q.socket.destroy()).listen(0);
     await new Promise(r => srv.once("listening", r));
     const port = (srv.address() as net.AddressInfo).port;
-    const text = errText(await rejection(fetch(`http://127.0.0.1:${port}/`)));
-    await new Promise(r => srv.close(r));
-    expect(text).toBe("fetch failed (other side closed)");
+    try {
+      expect(errText(await rejection(fetch(`http://127.0.0.1:${port}/`)))).toBe("fetch failed (other side closed)");
+    } finally {
+      // round 157 (master audit M18): closed on a red run too — an open server outlived the test
+      await new Promise(r => srv.close(r));
+    }
   });
   it("fetch, timeout: the DOMException's own words, no cause", async () => {
     const srv = http.createServer(() => undefined).listen(0);
     await new Promise(r => srv.once("listening", r));
     const port = (srv.address() as net.AddressInfo).port;
-    const e = await rejection(fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(100) }));
-    srv.closeAllConnections();
-    await new Promise(r => srv.close(r));
-    expect(errText(e)).toBe("The operation was aborted due to timeout");
+    try {
+      // round 157 (master audit M17): the words are the same after 1 ms as after 100 ms
+      const e = await rejection(fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(1) }));
+      expect(errText(e)).toBe("The operation was aborted due to timeout");
+    } finally {
+      srv.closeAllConnections();
+      await new Promise(r => srv.close(r));
+    }
   });
   it("http.get/net.connect to localhost, refused: an empty message says its code", () => {
     // The shape Node 22 rejects with when both ::1 and 127.0.0.1 refuse (built here: whether
@@ -99,6 +114,20 @@ describe("errText — shapes of a cause", () => {
     expect(errText(new Error("x", { cause: new Error("") }))).toBe("x");
     expect(errText(new TypeError(""))).toBe("TypeError");
   });
+  it("a cause with an empty message says its code only when the code is text", () => {
+    expect(errText(new Error("x", { cause: Object.assign(new Error(""), { code: "ENOTFOUND" }) }))).toBe(
+      "x (ENOTFOUND)",
+    );
+    expect(errText(new Error("x", { cause: Object.assign(new Error(""), { code: 42 }) }))).toBe("x");
+  });
+  it("a cause whose message is not text falls back to its code, else adds nothing", () => {
+    const coded = Object.assign(new Error("y"), { code: "ECONNRESET" });
+    Object.defineProperty(coded, "message", { value: 42 });
+    expect(errText(new Error("x", { cause: coded }))).toBe("x (ECONNRESET)");
+    const bare = new Error("y");
+    Object.defineProperty(bare, "message", { value: 42 });
+    expect(errText(new Error("x", { cause: bare }))).toBe("x");
+  });
   it("a cause that is an empty-message AggregateError says its code", () => {
     const agg = Object.assign(new AggregateError([], ""), {
       code: "ECONNREFUSED",
@@ -115,6 +144,7 @@ describe("errText — the non-Error branches stay", () => {
     expect(errText(1n)).toBe("1");
     expect(errText(Symbol("q"))).toBe("Symbol(q)");
     expect(errText({ code: "ECONNRESET" })).toBe('{"code":"ECONNRESET"}');
+    expect(errText({ toJSON: () => undefined })).toBe("[object Object]");
     const cyc: Record<string, unknown> = {};
     cyc.self = cyc;
     expect(errText(cyc)).toBe("[object Object]");

@@ -8,6 +8,7 @@ import { vi } from "vitest";
 vi.mock("@iobroker/adapter-core", () => {
   class Adapter {
     public log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    public name = "beszel";
     public namespace = "beszel.0";
     public adapterDir = "/tmp";
     public config: Record<string, unknown> = {};
@@ -25,6 +26,9 @@ vi.mock("@iobroker/adapter-core", () => {
     public sendTo = vi.fn();
     public extendForeignObjectAsync = vi.fn(async () => {});
     public getForeignObjectAsync = vi.fn(() => Promise.resolve(null));
+    // The real one never returns; the start ends right behind it, so nothing may follow.
+    public terminate = vi.fn();
+    public registerNotification = vi.fn(async () => {});
     constructor(_opts: unknown) {}
   }
   return {
@@ -116,6 +120,9 @@ function internalOf(adapter: BeszelAdapter): {
   extendForeignObjectAsync: ReturnType<typeof vi.fn>;
   getForeignObjectAsync: ReturnType<typeof vi.fn>;
   sendTo: ReturnType<typeof vi.fn>;
+  terminate: ReturnType<typeof vi.fn>;
+  registerNotification: ReturnType<typeof vi.fn>;
+  on: ReturnType<typeof vi.fn>;
   classifyError: (err: unknown) => string;
   onReady: () => Promise<void>;
   onUnload: (cb: () => void) => void;
@@ -255,10 +262,34 @@ describe("BeszelAdapter onReady", () => {
     expect(logged).not.toContain("topsecret");
   });
 
+  it("answers messages only once the translations are there", async () => {
+    const { adapter } = setup();
+    const i = internalOf(adapter);
+    const listens = (): boolean => i.on.mock.calls.some(call => call[0] === "message");
+    const core = (await import("@iobroker/adapter-core")) as unknown as {
+      I18n: { init: ReturnType<typeof vi.fn> };
+    };
+    let before = true;
+    core.I18n.init.mockImplementationOnce(() => {
+      before = listens();
+      return Promise.resolve();
+    });
+    await i.onReady();
+    expect(before).toBe(false);
+    expect(listens()).toBe(true);
+  });
+
   it("refuses to start without url/username/password (upgrade hint)", async () => {
     const { adapter, client } = setup({ url: "" });
     const i = internalOf(adapter);
     await i.onReady();
+    // A settings error: a notification, and the controller waits for the user (code 11).
+    expect(i.registerNotification).toHaveBeenCalledWith(
+      "beszel",
+      "userActionRequired",
+      expect.stringContaining("are required"),
+    );
+    expect(i.terminate).toHaveBeenCalledWith(expect.any(String), 11);
     expect(i.log.error).toHaveBeenCalledWith(expect.stringContaining("URL, e-mail and password are required"));
     expect(i.client).toBeNull();
     expect(client.getSystems).not.toHaveBeenCalled();
@@ -341,15 +372,38 @@ describe("BeszelAdapter onReady", () => {
   it("every guarded setup step survives its own failure", async () => {
     const { adapter, stateMgr } = setup();
     const i = internalOf(adapter);
-    stateMgr.snapshotExistingStates.mockRejectedValue(new Error("snapshot boom"));
     stateMgr.markAllOffline.mockRejectedValue(new Error("offline boom"));
     stateMgr.cleanupMetrics.mockRejectedValue(new Error("cleanup boom"));
     stateMgr.getExistingSystemNames.mockReturnValue(["server_a"]);
     await i.onReady();
-    expect(i.log.error).toHaveBeenCalledWith(expect.stringContaining("'object snapshot' failed"));
     expect(i.log.error).toHaveBeenCalledWith(expect.stringContaining("'offline markers' failed"));
     expect(i.log.warn).toHaveBeenCalledWith(expect.stringContaining("Metric cleanup for system 'server_a' failed"));
     expect(i.setInterval, "the poll timer must still be armed").toHaveBeenCalledTimes(1);
+  });
+
+  it("a start without the object snapshot ends, and the controller tries again", async () => {
+    // Without it nobody knows which system owns which tree — running on would hand a
+    // renamed system a second tree.
+    const { adapter, stateMgr, client } = setup();
+    const i = internalOf(adapter);
+    stateMgr.snapshotExistingStates.mockRejectedValue(new Error("snapshot boom"));
+    await i.onReady();
+    expect(i.log.error).toHaveBeenCalledWith("Start failed: snapshot boom");
+    expect(i.terminate).toHaveBeenCalledWith("snapshot boom", 6);
+    expect(client.getSystems).not.toHaveBeenCalled();
+    expect(i.setInterval).not.toHaveBeenCalled();
+  });
+
+  it("a stop during the start is no start failure", async () => {
+    const { adapter, stateMgr } = setup();
+    const i = internalOf(adapter);
+    stateMgr.snapshotExistingStates.mockImplementation(() => {
+      i.onUnload(vi.fn());
+      return Promise.reject(new Error("DB closed"));
+    });
+    await i.onReady();
+    expect(i.log.error).not.toHaveBeenCalled();
+    expect(i.terminate).not.toHaveBeenCalled();
   });
 
   it("one system's failed cleanup does not stop the others", async () => {
@@ -365,10 +419,8 @@ describe("BeszelAdapter onReady", () => {
     expect(i.setInterval).toHaveBeenCalledTimes(1);
   });
 
-  it("a failing I18n.init is the one hard stop — it ends onReady", async () => {
-    // Without the translations every object name would reach the tree as a raw key, so
-    // this one IS worth ending the start for. It is also the only remaining path into
-    // the outer catch.
+  it("a failing I18n.init ends the start", async () => {
+    // Without the translations every object name would reach the tree as a raw key.
     const { adapter } = setup();
     const i = internalOf(adapter);
     const core = (await import("@iobroker/adapter-core")) as unknown as {
@@ -376,7 +428,7 @@ describe("BeszelAdapter onReady", () => {
     };
     core.I18n.init.mockRejectedValueOnce(new Error("i18n gone"));
     await i.onReady();
-    expect(i.log.error).toHaveBeenCalledWith(expect.stringContaining("onReady failed: i18n gone"));
+    expect(i.log.error).toHaveBeenCalledWith("Start failed: i18n gone");
     expect(i.setInterval).not.toHaveBeenCalled();
   });
 
@@ -492,7 +544,7 @@ describe("BeszelAdapter onUnload", () => {
     // Resolves on a LATER turn of the event loop, like a real database round trip —
     // an `async () => push()` would record the write synchronously and the test
     // would pass even with the callback fired first.
-    i.setState.mockImplementation(
+    i.setStateChangedAsync.mockImplementation(
       (id: string) =>
         new Promise<void>(resolve =>
           setTimeout(() => {
@@ -515,7 +567,7 @@ describe("BeszelAdapter onUnload", () => {
   it("calls back even when a shutdown write is rejected by a dying states database", async () => {
     const { adapter } = await setupReady();
     const i = internalOf(adapter);
-    i.setState.mockRejectedValue(new Error("states db is gone"));
+    i.setStateChangedAsync.mockRejectedValue(new Error("states db is gone"));
     const callback = vi.fn();
 
     i.onUnload(callback);
@@ -618,9 +670,14 @@ describe("BeszelAdapter shutdown while a poll is in flight", () => {
 
     expect(i.log.error).not.toHaveBeenCalled();
     expect(i.log.warn).not.toHaveBeenCalled();
-    // onUnload's own final writes go through setState; the poll's error path used
-    // setStateChangedAsync — nothing of that may happen any more.
-    expect(i.setStateChangedAsync).not.toHaveBeenCalled();
+    // Only the final writes of the stop itself, each once — nothing of the poll's error path.
+    expect(i.setStateChangedAsync.mock.calls.map(call => call[0] as string).sort()).toEqual([
+      "info.connection",
+      "info.systemsAllUp",
+      "info.systemsOnline",
+      "systems.server_a.info.online",
+      "systems.server_a.info.status",
+    ]);
     expect(i.log.debug).toHaveBeenCalledWith(expect.stringContaining("Poll ended by shutdown"));
   });
 
@@ -1578,12 +1635,12 @@ describe("BeszelAdapter stale online indicators", () => {
     const { adapter, stateMgr } = await setupReady();
     const i = internalOf(adapter);
     stateMgr.knownSystemIds.mockReturnValue(["systems.server_a", "systems.server_b"]);
-    i.setState.mockClear();
+    i.setStateChangedAsync.mockClear();
 
     i.onUnload(vi.fn());
 
-    expect(i.setState).toHaveBeenCalledWith("systems.server_a.info.online", { val: false, ack: true });
-    expect(i.setState).toHaveBeenCalledWith("systems.server_b.info.online", { val: false, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("systems.server_a.info.online", { val: false, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("systems.server_b.info.online", { val: false, ack: true });
   });
 
   it("still completes the shutdown when there is no system yet", async () => {
@@ -1659,11 +1716,11 @@ describe("BeszelAdapter stale online indicators", () => {
     const { adapter, stateMgr } = await setupReady();
     const i = internalOf(adapter);
     stateMgr.knownSystemIds.mockReturnValue(["systems.server_a"]);
-    i.setState.mockClear();
+    i.setStateChangedAsync.mockClear();
 
     i.onUnload(vi.fn());
 
-    expect(i.setState).toHaveBeenCalledWith("systems.server_a.info.status", { val: "unknown", ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("systems.server_a.info.status", { val: "unknown", ack: true });
   });
 });
 
@@ -1776,14 +1833,14 @@ describe("BeszelAdapter clears the stopInstance flag it used to ship with", () =
     const { adapter, stateMgr } = await setupReady();
     const i = internalOf(adapter);
     stateMgr.knownSystemIds.mockReturnValue(["systems.server_a"]);
-    i.setState.mockClear();
+    i.setStateChangedAsync.mockClear();
     const callback = vi.fn();
 
     i.onUnload(callback);
     await vi.waitFor(() => expect(callback).toHaveBeenCalledTimes(1));
 
-    expect(i.setState).toHaveBeenCalledWith("info.systemsOnline", { val: 0, ack: true });
-    expect(i.setState).toHaveBeenCalledWith("info.systemsAllUp", { val: false, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsOnline", { val: 0, ack: true });
+    expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllUp", { val: false, ack: true });
   });
 });
 

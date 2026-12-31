@@ -5,17 +5,18 @@ import { BeszelClient } from "./lib/beszel-client";
 import {
   coercePollInterval,
   coerceTimeoutMs,
-  errText,
   normalizeHubUrl,
   sanitizeForLog,
   shouldFetchSystemDetails,
   urlForLog,
   validateHubUrl,
 } from "./lib/coerce";
+import { errText } from "./lib/err-text";
 import { dispatchMessage, makeTestClientFactory } from "./lib/message-router";
 import { migrateNativeKeys, type NativeKeyMigration } from "./lib/native-key-migration";
 import { tDesc, tName } from "./lib/i18n";
 import { SYSTEM_STATUS_UNKNOWN } from "./lib/metric-registry";
+import { failStart, SettingsError } from "./lib/start-failure";
 import { StateManager } from "./lib/state-manager";
 import type { SystemExtras } from "./lib/state-manager";
 import type {
@@ -40,6 +41,8 @@ const NATIVE_KEY_MIGRATIONS: NativeKeyMigration[] = [
   { drop: "metrics_memoryPeak" },
   { drop: "metrics_diskPeak" },
   { drop: "metrics_networkPeak" },
+  // Declared under `common` by 0.1.0; an update merges `common` and never removes a key.
+  { commonDrop: "instanceObjects" },
 ];
 
 /** Longest pause between two login attempts once the login keeps failing. */
@@ -202,7 +205,6 @@ export class BeszelAdapter extends utils.Adapter {
     });
     this.on("ready", this.onReady.bind(this));
     this.on("unload", this.onUnload.bind(this));
-    this.on("message", this.onMessage.bind(this));
   }
 
   /**
@@ -264,52 +266,33 @@ export class BeszelAdapter extends utils.Adapter {
    * (fleet rule, krobi 2026-09-03). Each object therefore gets an explicit
    * `extendObject` here. No `preserve`: these texts belong to the adapter.
    *
-   * Only name and description are written — type, role and default stay whatever the
-   * manifest created, so there is no second definition to drift apart from it.
+   * Only name and description are written — everything else is in the manifest, so there
+   * is no second definition to drift apart from it.
    */
   private async ensureInstanceObjects(): Promise<void> {
-    await this.extendObject("info", {
-      type: "channel",
-      common: { name: tName("channelInfo") },
-      native: {},
-    });
+    await this.extendObject("info", { common: { name: tName("channelInfo") } });
     await this.extendObject("info.connection", {
-      type: "state",
       common: { name: tName("connectionStatus"), desc: tDesc("descConnection") },
-      native: {},
     });
     await this.extendObject("info.systemsTotal", {
-      type: "state",
       common: { name: tName("systemsTotal"), desc: tDesc("descSystemsTotal") },
-      native: {},
     });
     await this.extendObject("info.systemsOnline", {
-      type: "state",
       common: { name: tName("systemsOnline"), desc: tDesc("descSystemsOnline") },
-      native: {},
     });
     await this.extendObject("info.systemsAllUp", {
-      type: "state",
       common: { name: tName("systemsAllUp"), desc: tDesc("descSystemsAllUp") },
-      native: {},
     });
-    await this.extendObject("systems", {
-      type: "folder",
-      common: { name: tName("channelSystems") },
-      native: {},
-    });
+    await this.extendObject("systems", { common: { name: tName("channelSystems") } });
   }
 
   /**
    * Run one startup step whose failure must not cost the adapter its poll timer.
    *
-   * Everything between `I18n.init` and the first poll used to sit in one `try` around
-   * the whole of `onReady`: a single rejected object call — a hiccup of the objects DB
-   * while the adapter starts — logged one line and returned BEFORE `setInterval`. The
-   * process then stayed alive, polled never again and js-controller does not restart a
-   * daemon that is still running, so only a manual restart brought the instance back.
-   * `clearStopInstanceFlag` already argued the right way about this ("not worth failing
-   * the start over; the next start retries") — there just was no next start.
+   * What the step sets up can wait for the next start (a name, a marker, a cleanup), the
+   * readings cannot. A step the adapter cannot work without — the translations, the
+   * snapshot of its own objects — is not run through here: its failure ends the start and
+   * js-controller tries again (`failStart`).
    *
    * @param label What was being set up, for the log line.
    * @param fn The step.
@@ -324,7 +307,11 @@ export class BeszelAdapter extends utils.Adapter {
 
   private async onReady(): Promise<void> {
     try {
-      // First: without this the whole shutdown path stays dead on an updated install.
+      // First: without the translations every object name would reach the tree as a raw key,
+      // and a message answered before them would throw.
+      await I18n.init(join(this.adapterDir, "admin"), this);
+      this.on("message", this.onMessage.bind(this));
+      // Without this the whole shutdown path stays dead on an updated install.
       // A correction means the host is restarting us — no point setting anything up.
       if (await this.clearStopInstanceFlag()) {
         return;
@@ -335,10 +322,6 @@ export class BeszelAdapter extends utils.Adapter {
       if (await migrateNativeKeys(this, NATIVE_KEY_MIGRATIONS, errText)) {
         return;
       }
-      // The one hard precondition of the whole adapter: without the translations every
-      // object name would reach the tree as a raw key. A failure here is worth ending
-      // the start for — every step after it is guarded instead.
-      await I18n.init(join(this.adapterDir, "admin"), this);
       const config = this.config as unknown as AdapterConfig;
 
       this.log.debug(
@@ -366,23 +349,21 @@ export class BeszelAdapter extends utils.Adapter {
       // already saying "disconnected" next to it. Runs off the snapshot, no extra
       // object view.
       this.stateManager = this.makeStateManager();
-      await this.setupStep("object snapshot", () => this.stateManager!.snapshotExistingStates());
+      // Not a guarded step: without the snapshot nobody knows which system owns which tree.
+      await this.stateManager.snapshotExistingStates();
       await this.setupStep("offline markers", () => this.stateManager!.markAllOffline());
 
-      // The two configuration stops below are NOT startup steps: with no credentials or
-      // an unusable URL there is nothing to poll, so ending without a timer is the
-      // correct answer, not a failure to recover from.
+      // With no credentials or an unusable URL there is nothing to poll: the start ends as a
+      // settings error, and the instance waits for the user (`failStart`).
       if (!config.url || !config.username || !config.password) {
-        this.log.error(
-          "URL, e-mail and password are required. If you are upgrading from v0.4.x or earlier v0.5.x: open the Beszel adapter settings in ioBroker Admin and re-enter your e-mail and password once.",
+        throw new SettingsError(
+          "URL, e-mail and password are required — enter them in the adapter settings (after an upgrade from 0.5.x or earlier once again)",
         );
-        return;
       }
 
       const urlError = validateHubUrl(config.url);
       if (urlError) {
-        this.log.error(`Beszel Hub URL is invalid — ${urlError}. Adapter will not start.`);
-        return;
+        throw new SettingsError(`the Beszel Hub URL is invalid — ${urlError}`);
       }
       const timeoutMs = coerceTimeoutMs(config.requestTimeout);
       this.log.debug(`timeoutMs: raw=${JSON.stringify(config.requestTimeout)} resolved=${timeoutMs}ms`);
@@ -426,11 +407,16 @@ export class BeszelAdapter extends utils.Adapter {
 
       this.log.info(`Beszel adapter started — ${this.lastSystemCount} system(s), polling every ${pollSec}s`);
     } catch (err: unknown) {
-      this.log.error(`onReady failed: ${errText(err)}`);
+      await failStart(this, err, { stopping: this.unloaded, cleanup: () => this.closeAll() });
     }
   }
 
   private onUnload(callback: () => void): void {
+    void this.closeAll().finally(callback);
+  }
+
+  /** Stops everything and leaves no system "online" — the way of `onUnload` and of a failed start. */
+  private async closeAll(): Promise<void> {
     try {
       this.unloaded = true;
       // A system update still running in the parallel fan-out must not write
@@ -461,31 +447,24 @@ export class BeszelAdapter extends utils.Adapter {
       // told, measured 2026-08-27. No own timeout guard either: `this.setTimeout`
       // refuses during shutdown and a bare `setTimeout` is a repochecker finding; the
       // host's own deadline (`common.stopTimeout`) is the only one needed.
-      const writes: Promise<unknown>[] = [this.setState("info.connection", { val: false, ack: true })];
+      const writes: Promise<unknown>[] = [this.setStateChangedAsync("info.connection", { val: false, ack: true })];
       for (const sysId of this.stateManager?.knownSystemIds() ?? []) {
-        writes.push(this.setState(`${sysId}.info.online`, { val: false, ack: true }));
-        writes.push(this.setState(`${sysId}.info.status`, { val: SYSTEM_STATUS_UNKNOWN, ack: true }));
+        writes.push(this.setStateChangedAsync(`${sysId}.info.online`, { val: false, ack: true }));
+        writes.push(this.setStateChangedAsync(`${sysId}.info.status`, { val: SYSTEM_STATUS_UNKNOWN, ack: true }));
       }
       // The fleet rollup makes the same claim one level up — "3 of 5 online" while the
       // adapter is switched off. The three states are instance objects (exist from the
       // install on). systemsTotal stays: how many systems there are did not change just
       // because nobody is reading them.
-      writes.push(this.setState("info.systemsOnline", { val: 0, ack: true }));
-      writes.push(this.setState("info.systemsAllUp", { val: false, ack: true }));
-      void Promise.all(writes)
-        .catch((err: unknown) => {
-          // States DB already going down — nothing left to report to.
-          this.log.debug(`onUnload: final states rejected: ${errText(err)}`);
-        })
-        .finally(callback);
-      return;
+      writes.push(this.setStateChangedAsync("info.systemsOnline", { val: 0, ack: true }));
+      writes.push(this.setStateChangedAsync("info.systemsAllUp", { val: false, ack: true }));
+      await Promise.all(writes);
     } catch (err) {
       // v0.4.4 (I4): replace silent `// ignore` with a trace so shutdown
       // errors leave a debug breadcrumb. Broker-already-down errors here
       // are expected — debug-level keeps them out of the user log.
       this.log.debug(`onUnload error (ignored): ${errText(err)}`);
     }
-    callback();
   }
 
   private async onMessage(obj: ioBroker.Message): Promise<void> {

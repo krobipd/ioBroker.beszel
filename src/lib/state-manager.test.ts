@@ -65,6 +65,14 @@ interface StateValue {
 
 interface MockAdapter {
   namespace: string;
+  /** The user's two deletion options. */
+  config: { deleteRecordedStates: boolean; deleteRecordedHistory: boolean };
+  /** The recording instance `history.0`, running. */
+  getForeignObjectAsync: (id: string) => Promise<unknown>;
+  getForeignStateAsync: (id: string) => Promise<unknown>;
+  sendToAsync: (instance: string, command: string, message: unknown) => Promise<unknown>;
+  setTimeout: (callback: () => void, ms: number) => unknown;
+  clearTimeout: (timer: unknown) => void;
   objects: Map<string, ObjectDef>;
   states: Map<string, StateValue>;
   log: {
@@ -97,6 +105,13 @@ function createMockAdapter(): MockAdapter {
 
   return {
     namespace: "beszel.0",
+    config: { deleteRecordedStates: true, deleteRecordedHistory: false },
+    getForeignObjectAsync: (): Promise<unknown> => Promise.resolve({ common: { getHistory: true } }),
+    getForeignStateAsync: (): Promise<unknown> => Promise.resolve({ val: true }),
+    sendToAsync: (): Promise<unknown> => Promise.resolve({ success: true }),
+    // The summary lines of the removal are the block's own matter (object-removal.test.ts).
+    setTimeout: (): unknown => ({}),
+    clearTimeout: (): void => {},
     objects,
     states,
     delObjectCalls,
@@ -135,7 +150,9 @@ function createMockAdapter(): MockAdapter {
       }
       return Promise.resolve({ rows });
     },
-    delObjectAsync: (id: string, opts?: { recursive: boolean }): Promise<void> => {
+    delObjectAsync: (anyId: string, opts?: { recursive: boolean }): Promise<void> => {
+      // A full own id counts like a relative one, as in js-controller.
+      const id = anyId.replace(/^beszel\.0\./, "");
       delObjectCalls.push(id);
       if (opts?.recursive) {
         for (const key of [...objects.keys()]) {
@@ -2597,9 +2614,9 @@ describe("StateManager", () => {
       expect(manager.takeChangeCounts().removed).to.equal(7);
     });
 
-    it("sweeps without probing: not a single object read for the retired ids", async () => {
+    it("sweeps without probing: one read for the one object it removes, none for the others", async () => {
       // The sweep decides from the startup snapshot — an install that never had the
-      // objects costs nothing. The object list is the only read the manager has.
+      // objects costs nothing. What goes is read at that moment: whether somebody uses it.
       adapter.objects.set("systems.my_server", { type: "device", common: { name: "My Server" }, native: {} });
       adapter.objects.set("systems.my_server.cpu.peak", { type: "state", common: {}, native: {} });
       await manager.snapshotExistingStates();
@@ -2614,7 +2631,7 @@ describe("StateManager", () => {
       };
       await manager.removeRetiredStates();
       expect(adapter.objects.has("systems.my_server.cpu.peak")).to.be.false;
-      expect(objectReads).to.equal(0);
+      expect(objectReads).to.equal(1);
     });
 
     it("takes the snapshot itself when the caller did not", async () => {
@@ -3835,7 +3852,7 @@ describe("StateManager", () => {
       );
     });
 
-    it("cleanupMetrics asks the objects DB nothing — the startup snapshot answers", async () => {
+    it("cleanupMetrics reads only what it removes — the startup snapshot answers the rest", async () => {
       // Measured before the change: 43 `getObjectAsync` per system per start on the
       // default configuration, for information the snapshot had just read in one call.
       // The tree must actually CONTAIN what gets deleted, otherwise the counter has
@@ -3851,6 +3868,7 @@ describe("StateManager", () => {
         .be.true;
       expect(adapter.objects.has("systems.my_server.containers"), "fixture must create removable channels").to.be.true;
       let reads = 0;
+      const deletesBefore = adapter.delObjectCalls.length;
       const origList = adapter.getObjectListAsync;
       adapter.getObjectListAsync = (params: {
         startkey: string;
@@ -3868,11 +3886,10 @@ describe("StateManager", () => {
           metrics_battery: false,
         }),
       );
-      // …and it really did delete, so the zero above is "asked nobody", not "did nothing".
       expect(adapter.objects.has("systems.my_server.containers")).to.be.false;
       expect(adapter.objects.has("systems.my_server.battery")).to.be.false;
       expect(adapter.objects.has("systems.my_server.gpu.gpu0.power_package")).to.be.false;
-      expect(reads, "cleanupMetrics still reads objects from the DB").to.equal(0);
+      expect(reads, "one read per removed object").to.equal(adapter.delObjectCalls.length - deletesBefore);
     });
   });
 
@@ -5215,6 +5232,23 @@ describe("StateManager — v0.19.0 wire and tree rules", () => {
     expect(suffixed && adapter.states.get(suffixed)?.val).to.equal(200);
   });
 
+  it("a sensor the user records stays with its channels, the unrecorded one goes", async () => {
+    adapter.config.deleteRecordedStates = false;
+    const cfg = allMetricsConfig({ metrics_temperatureDetails: true });
+    await manager.updateSystem(testSystem, { ...testStats, t: { cpu: 40, nvme: 30 } }, [], cfg);
+    adapter.objects.get("systems.my_server.temperature.sensors.cpu")!.common.custom = { "sql.0": { enabled: true } };
+    manager.takeChangeCounts();
+    for (let n = 0; n < 4; n++) {
+      await manager.updateSystem(testSystem, { ...testStats, t: undefined }, [], cfg);
+    }
+    expect(has("temperature.sensors.cpu")).to.be.true;
+    expect(has("temperature.sensors")).to.be.true;
+    expect(has("temperature.sensors.nvme")).to.be.false;
+    const removed = manager.takeChangeCounts().removed;
+    // nvme and the two aggregates — not the kept one.
+    expect(removed).to.equal(3);
+  });
+
   it("a container that is re-created (new Docker id) stays in its channel", async () => {
     const c = (id: string): BeszelContainer => ({
       id,
@@ -5315,6 +5349,58 @@ describe("StateManager — v0.19.0 wire and tree rules", () => {
       await poll(manager, [testSystem]);
       expect(devices()).to.include("systems.second");
       adapter.delObjectAsync = remove;
+      await poll(manager, [testSystem]);
+      expect(devices()).to.deep.equal(["systems.my_server"]);
+    });
+
+    it("a tree the user's options keep is offline, asked once, and never handed to the next system", async () => {
+      const infos: string[] = [];
+      adapter.log.info = (m: string): void => {
+        infos.push(m);
+      };
+      adapter.config.deleteRecordedStates = false;
+      await poll(manager, [testSystem]);
+      adapter.objects.get("systems.my_server.cpu.usage")!.common.custom = { "history.0": { enabled: true } };
+      adapter.objects.get("systems.my_server.info.online")!.common.custom = { "history.0": { enabled: true } };
+      let reads = 0;
+      const list = adapter.getObjectListAsync;
+      adapter.getObjectListAsync = (params): ReturnType<typeof list> => {
+        reads++;
+        return list(params);
+      };
+      const other = { ...testSystem, id: "sys999" };
+      await poll(manager, [other]);
+      await poll(manager, [other]);
+
+      expect(reads, "a kept tree is not asked again on every poll").to.equal(1);
+      expect(infos.filter(m => m.includes("is removed"))).to.deep.equal([]);
+      expect(adapter.objects.get("systems.my_server")?.native.id).to.equal("sys001");
+      expect([...adapter.objects.keys()].filter(k => k.startsWith("systems.my_server.")).sort()).to.deep.equal([
+        "systems.my_server.cpu",
+        "systems.my_server.cpu.usage",
+        "systems.my_server.info",
+        "systems.my_server.info.online",
+      ]);
+      expect(adapter.states.get("systems.my_server.info.online")?.val).to.equal(false);
+      const own = devices().filter(id => id !== "systems.my_server");
+      expect(own).to.have.lengthOf(1);
+      expect(adapter.objects.get(own[0])?.native.id).to.equal("sys999");
+      expect(adapter.states.get(`${own[0]}.info.online`)?.val).to.equal(true);
+    });
+
+    it("a kept system that comes back fills its tree again", async () => {
+      adapter.config.deleteRecordedStates = false;
+      const second = { ...testSystem, id: "sys999", name: "Second" };
+      await poll(manager, [testSystem, second]);
+      adapter.objects.get("systems.second.cpu.usage")!.common.custom = { "history.0": { enabled: true } };
+      await poll(manager, [testSystem]);
+      expect(adapter.objects.has("systems.second.memory.used")).to.equal(false);
+      await poll(manager, [testSystem, second]);
+      expect(devices()).to.deep.equal(["systems.my_server", "systems.second"]);
+      expect(adapter.objects.has("systems.second.memory.used")).to.equal(true);
+      expect(adapter.states.get("systems.second.info.online")?.val).to.equal(true);
+      // …and is asked again when it leaves once more, now without a recording.
+      delete adapter.objects.get("systems.second.cpu.usage")!.common.custom;
       await poll(manager, [testSystem]);
       expect(devices()).to.deep.equal(["systems.my_server"]);
     });

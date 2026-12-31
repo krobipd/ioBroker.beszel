@@ -18,5 +18,11 @@
       "info.systemsAllUp": "descSystemsAllUp"
     }
   },
+  "deviceIds": {
+    "userNamed": "the system's name in the Beszel Hub at the first read; the id stays when the system is renamed there"
+  },
+  "pollIntervals": {
+    "pollInterval": "s"
+  },
   "forumThread": "https://forum.iobroker.net/topic/84710/test-adapter-beszel-0.6"
 }

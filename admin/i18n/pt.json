@@ -1,5 +1,5 @@
 {
-  "tab_connection": "Conexão",
+  "tab_connection": "Configuração",
   "tab_metrics": "Métricas",
   "label_url": "URL do Beszel Hub",
   "help_url": "URL do seu Beszel Hub (ex.: http://192.168.1.100:8090)",
@@ -311,5 +311,11 @@
   "msgUrlInvalid": "URL do Hub inválido: %s",
   "msgCredentialsRequired": "URL, e-mail e palavra-passe são obrigatórios",
   "msgAdminOnly": "O teste de ligação só está disponível a partir da interface de administração",
-  "msgUnknownCommand": "Comando desconhecido"
+  "msgUnknownCommand": "Comando desconhecido",
+  "removalHeader": "Eliminar pontos de dados",
+  "removalInfo": "O adaptador elimina os pontos de dados de que já não precisa, por exemplo após uma atualização. Para os pontos de dados que regista com history, sql ou influxdb ou que outro adaptador, como o telegram, utiliza, define aqui se também são eliminados e o que acontece aos seus dados de histórico.",
+  "deleteRecordedStates": "Eliminar pontos de dados",
+  "deleteRecordedStatesHelp": "Ligado: o ponto de dados é eliminado. Desligado: permanece, e o log indica qual é.",
+  "deleteRecordedHistory": "Eliminar também os dados de histórico",
+  "deleteRecordedHistoryHelp": "Ligado: os valores do ponto de dados guardados em history, sql ou influxdb também são eliminados. Desligado: permanecem lá."
 }

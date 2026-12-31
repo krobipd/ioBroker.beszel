@@ -1,5 +1,5 @@
 {
-  "tab_connection": "连接",
+  "tab_connection": "配置",
   "tab_metrics": "指标",
   "label_url": "Beszel Hub URL",
   "help_url": "您的 Beszel Hub 的 URL（例如 http://192.168.1.100:8090）",
@@ -311,5 +311,11 @@
   "msgUrlInvalid": "Hub URL 无效：%s",
   "msgCredentialsRequired": "需要 URL、电子邮箱和密码",
   "msgAdminOnly": "连接测试仅可在管理界面中执行",
-  "msgUnknownCommand": "未知命令"
+  "msgUnknownCommand": "未知命令",
+  "removalHeader": "删除数据点",
+  "removalInfo": "适配器会删除其不再需要的数据点，例如在更新之后。对于您使用 history、sql 或 influxdb 记录的数据点，或其他适配器（如 telegram）使用的数据点，您可以在此决定是否也将其删除，以及如何处理其历史数据。",
+  "deleteRecordedStates": "删除数据点",
+  "deleteRecordedStatesHelp": "开启：删除该数据点。关闭：保留该数据点，并在日志中列出。",
+  "deleteRecordedHistory": "同时删除历史数据",
+  "deleteRecordedHistoryHelp": "开启：同时删除该数据点保存在 history、sql 或 influxdb 中的值。关闭：这些值会保留在那里。"
 }

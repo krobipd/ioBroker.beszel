@@ -14,9 +14,9 @@ import {
   coerceSystem,
   coerceSystemDetailsRecord,
   coerceSystemStatsRecord,
-  errText,
   sanitizeForLog,
 } from "./coerce";
+import { errText } from "./err-text";
 import type {
   BeszelContainer,
   BeszelErrorCode,

@@ -104,6 +104,16 @@ Mehrere Beszel-Hubs gehen auch: Für jeden Hub eine eigene Instanz des Adapters 
   groß genug ist, das zu überschreiten, wird die abgeschnittene Liste einmal gemeldet und lässt den
   Baum, wie er ist, statt die Systeme an ihrem Ende zu löschen.
 
+## Datenpunkte mit Aufzeichnung
+
+Ist ein System, ein Sensor oder eine Metrik weg, gehen auch die Datenpunkte. Zeichnen Sie einen davon
+mit history, sql oder influxdb auf, entscheiden zwei Einstellungen, was mit ihm geschieht:
+
+- **Datenpunkte löschen** (ab Werk an): Der Datenpunkt wird gelöscht. Aus: Er bleibt, und das
+  Protokoll nennt ihn. Ein System, das so stehen bleibt, wird als offline angezeigt.
+- **Auch die History-Werte löschen** (ab Werk aus): Auch die aufgezeichneten Werte werden gelöscht. Aus:
+  Sie bleiben in der Aufzeichnung.
+
 ## Beim Update
 
 Ein Update legt Namen und Beschreibungen erneut auf die bereits vorhandenen Datenpunkte, damit

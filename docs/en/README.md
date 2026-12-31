@@ -98,6 +98,16 @@ Several Beszel Hubs work too: create one instance of the adapter for each Hub.
   exceed that, the cut-off list is reported once and leaves the tree as it is, instead of deleting
   the systems at its end.
 
+## Datapoints with a recording
+
+When a system, a sensor or a metric is gone, its datapoints go too. If you record one of them with
+history, sql or influxdb, two settings decide what happens to it:
+
+- **Delete datapoints** (on by default): the datapoint is deleted. Off: it stays, and the
+  log names it. A system that stays this way is shown as offline.
+- **Delete the history data too** (off by default): the recorded values are deleted as well. Off:
+  they stay in the recording.
+
 ## Updating
 
 An update reapplies names and descriptions to the datapoints you already have, so corrected

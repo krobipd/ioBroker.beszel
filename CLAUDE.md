@@ -14,7 +14,7 @@
 ```
 src/main.ts                     → Adapter (Lifecycle, Polling, Message-Handler, system_details-Cache F2)
 src/lib/beszel-client.ts        → HTTP Client (Auth, Systems, Stats, Containers, getSystemDetails)
-src/lib/coerce.ts               → Boundary-Validator (NaN/Infinity/Typ-Drift) + errText + validateHubUrl + coercePollInterval/coerceTimeoutMs (v0.5.0 S1)
+src/lib/coerce.ts               → Boundary-Validator (NaN/Infinity/Typ-Drift) + validateHubUrl + coercePollInterval/coerceTimeoutMs (v0.5.0 S1)
 src/lib/state-manager.ts        → ioBroker States erstellen/updaten/cleanup, createdIds-Cache
 src/lib/metric-registry.ts      → Registry (Design 9/13/37/40/42): buildMetricDefs, LEAF_COMMONS + DYNAMIC_LEAF_PATTERNS + leafCommon, DYNAMIC_CHANNEL_TOGGLES/DYNAMIC_SUBCHANNEL_TOGGLES, METRIC_DEPENDENCIES, State-Common-Fabriken
 src/lib/device-icons.ts         → OS → Piktogramm aus admin/icons/ als data:image/svg+xml;base64-URI (Design 47)
@@ -22,6 +22,7 @@ src/lib/i18n.ts                 → tName(key, ...args) + tDesc(key) über I18n.
 admin/i18n/<lang>.json          → Single-Source-of-Truth für UI- + State-Translations, Namen, Beschreibungen UND die Antworten des Verbindungstests (11 Sprachen)
 src/lib/message-router.ts       → onMessage-Dispatcher (default-Branch-Contract, v0.4.5 testClient-Hooks)
 src/lib/types.ts                → TypeScript Interfaces (API + Config)
+src/lib/{err-text,object-removal,start-failure,known-objects,native-key-migration,adapter-fake}.ts → Flotten-Bausteine (Kopien des Masters, nie hier ändern)
 ```
 
 ## Design-Entscheidungen
@@ -67,11 +68,11 @@ Konfigurierbare Metriken (global für alle Systeme), gruppiert in Kategorien (Sy
 
 30. **Hub-benannte Objekte tragen `native.nameSource: "api"` (v0.14.2)** — Sensoren, Lüfter, Akkus, GPU-Engines und die Kanäle von Interfaces, GPUs, Dateisystemen und Containern heißen, wie Hub, Agent oder Betriebssystem sie nennen: einsprachig, oft gleich ihrer Kennung (`acpitz`, `eth0`).
 31. **Objekt-Inventar aus Fixtures (v0.14.2, Drahtform 0.20.0 seit 0.19.0)** — `npm run test:inventory` startet den Adapter im Wegwerf-Controller gegen einen Fake-Hub (`test/fixtures/inventory/hub.json` in der Drahtform eines Beszel-0.20.0-Hubs — json/v2-Nullen, `Info{}` bei pending/paused — mit elf Systemen über alle Geräteklassen; die vier ältesten behalten ihre Hub-Ids für die Aufstiegs-Suite); der Fake-Hub wertet `filter`/`sort`/`page`/`perPage` aus und antwortet auf einen unbekannten Filter mit 400; Poll-Intervall 10 s und Warten über zwei Polls, weil Mitglieder erst nach zwei Polls gehen.
-32. **Beszel 0.19.0 (v0.15.0) + `upstream.json`** — Struct-Diff 0.18.8→0.19.0 (Snapshot `Ressourcen/beszel/beszel-0.19.0/`, `VERIFIED-v0.19.0.md`): vier REST-sichtbare Neuerungen, alle `available`-gated (älterer Hub erzeugt nichts).
+32. **Beszel 0.19.0 (v0.15.0) + `upstream.json`** — Struct-Diff 0.18.8→0.19.0: vier REST-sichtbare Neuerungen, alle `available`-gated (älterer Hub erzeugt nichts).
 
 33. **Der Start-Schnappschuss ist der EINZIGE Objekt-Lesevorgang (v0.16.0)** — `knownStateIds`, `knownChannelIds` und `knownDeviceIds` kommen aus dem einen `getObjectListAsync` in `snapshotExistingStates()` und werden ab da mitgeführt: `ensureChannel` und `updateSystem` tragen ein, `dropCacheUnder` trägt aus, und jede spätere Frage „gibt es dieses Objekt“ wird daraus beantwortet (`cleanupMetrics`, `deleteChannelIfExists`, `noteStatesRemovedUnder`, `pruneDynamicChildren`, `getExistingSystemNames`).
 34. **Eine gelöschte Gruppe bleibt gelöscht (v0.16.0, FEHLER)** — `dropCacheUnder` trägt jede gelöschte Kennung auch aus `knownChannelIds` und `knownDeviceIds` aus, damit `refreshDynamicObjects` einen gerade gelöschten Gruppenkanal (Schalter aus oder Gruppe im Betrieb auf null gefallen) nicht leer wieder anlegt.
-35. **Ein gescheiterter Aufbauschritt kostet nicht den Poll-Timer (v0.16.0, FEHLER)** — jeder Aufbauschritt zwischen `I18n.init` und dem ersten Poll läuft über `setupStep()` (fängt, loggt, macht weiter), die Systemschleife der Aufräumung hat Einzelschutz wie die des Polls, nur `I18n.init` bleibt hart, und die beiden Konfigurationsabbrüche (fehlende Zugangsdaten, ungültige URL) enden ohne Timer.
+35. **Ein gescheiterter Aufbauschritt kostet nicht den Poll-Timer (v0.16.0, FEHLER)** — jeder Aufbauschritt zwischen `I18n.init` und dem ersten Poll läuft über `setupStep()` (fängt, loggt, macht weiter), und die Systemschleife der Aufräumung hat Einzelschutz wie die des Polls; `I18n.init` und der Objekt-Schnappschuss bleiben hart: ihr Fehler beendet den Start über `failStart` (js-controller startet neu), fehlende Zugangsdaten und eine ungültige URL als `SettingsError` (Meldung, Instanz wartet auf den Nutzer).
 36. **Eine Tabelle für die dynamischen Blätter, aus der BEIDE Wege lesen (v0.16.0)** — `LEAF_COMMONS` + `DYNAMIC_LEAF_PATTERNS` + `leafCommon()` in der Registry sind die eine Quelle, aus der Erzeugung und Auffrischung (`refreshDynamicObjects`) den `common` eines dynamischen Blatts bauen, und ein Test ersetzt einen Tabelleneintrag durch einen Sentinel und verlangt, dass beide Wege ihn ausliefern.
 37. **`common.states` folgen der Systemsprache (v0.16.0)** — der Flottenstandard hat zwei Hälften: plain-string (sonst React #31) UND auf die Systemsprache aufgelöst. beszel hielt nur die erste.
 38. **Container-Zustand ist ein Statusdatenpunkt (v0.16.0)** — `containers.<name>.health` trug Rolle `text` und keine Werteliste, während `info.status` und `zfs.<pool>.health` beides haben — ausgerechnet der Datenpunkt, dessen Werteliste der ADAPTER selbst erzeugt.
@@ -105,6 +106,7 @@ Konfigurierbare Metriken (global für alle Systeme), gruppiert in Kategorien (Sy
 64. **Eine 404 der Hub-URL heißt „falsche Adresse“ (0.19.0, Sonde am echten Hub)** — antwortet die Adresse ohne Beszel-API (Reverse-Proxy-Pfad vergessen, anderer Dienst am Port), nennt das Log den URL-Hinweis auf warn und der Verbindungstest `msgHubNotFound` statt des rohen 404-JSON.
 65. **`NATIVE_KEY_MIGRATIONS` droppt die vier Peak-Schalter von 0.17.x** (0.19.0) — über den Flotten-Helfer; ein Schreibvorgang beendet den Start (die Instanz startet neu).
 66. **Eine 429 gilt für den ganzen Hub und in voller Länge** — die Frist aus `Retry-After` (Sekunden oder Datum) steht je `host:port` für alle Clients des Prozesses; bis 30 s wartet die Anfrage selbst, länger endet sie als `RATE_LIMITED`, ohne den Hub zu fragen.
+67. **Jedes Löschen läuft über `StateManager.remove()`** — der Flotten-Baustein `object-removal` fragt die zwei Löschoptionen des Nutzers (`deleteRecordedStates`, `deleteRecordedHistory`); die Buchhaltung folgt dem, was wirklich weg ist, ein behaltenes Objekt (`keptIds`) wird erst nach Rückkehr oder Neustart wieder gefragt, und ein behaltener Systembaum steht auf offline und wird nie an ein anderes System vergeben.
 
 ## Tests
 

@@ -6,6 +6,9 @@
 
 **Support:** [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-ff5e5b?logo=ko-fi)](https://ko-fi.com/krobipd) [![PayPal](https://img.shields.io/badge/Donate-PayPal-blue.svg)](https://paypal.me/krobipd)
 
+> [!IMPORTANT]
+> This adapter cannot be installed from github
+
 Connects to a [Beszel](https://github.com/henrygd/beszel) Hub and exposes server monitoring metrics for all registered systems as ioBroker states.
 
 ---
@@ -35,12 +38,10 @@ For details and how to disable it, see the [Sentry plugin documentation](https:/
 ## Requirements
 
 - **Node.js >= 22**
-- **ioBroker js-controller >= 7.2.2**
-- **ioBroker Admin >= 8.0.11**
+- **ioBroker js-controller >= 8.0.2**
+- **ioBroker Admin >= 8.3.31**
 - A running [Beszel Hub](https://github.com/henrygd/beszel) with at least one registered system
 - A Beszel user (log-in by e-mail, without multi-factor authentication) that is assigned to the systems — the ones it added, the ones a Hub admin added it to (`systems` → `users`), or all of them when the Hub runs with `SHARE_ALL_SYSTEMS=true`; a user assigned to nothing sees an empty list
-
-> The adapter CANNOT be installed via GitHub: The adapter must be installed via the ioBroker repository (stable or latest).
 
 ---
 
@@ -64,6 +65,15 @@ Step-by-step setup, what every metric switch creates, and the questions that kee
 | **Request Timeout (s)** | Per-request HTTP timeout. Raise for slow Hubs or large container/stats payloads (5–120) | `15`    |
 
 Use the **Test Connection** button to verify your credentials before saving.
+
+### Datapoints with a recording
+
+A datapoint disappears when its system, sensor, container or metric is gone. These two options decide what happens when you record it with history, sql or influxdb; a datapoint without a recording is always deleted.
+
+| Option                           | Description                                                                                                     | Default |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------- |
+| **Delete datapoints**            | On: the datapoint is deleted. Off: it stays, and the log names it.                                              | on      |
+| **Delete the history data too**  | On: the values of the datapoint stored in history, sql or influxdb are deleted as well. Off: they stay there.   | off     |
 
 ### Metrics
 
@@ -90,16 +100,16 @@ Detail options stay greyed out until their category's main metric is enabled, an
 |                 | Additional Filesystems                                | off     |
 | **Network**     | Network Traffic (Upload / Download MB/s)              | on      |
 |                 | Per interface                                         | off     |
-| **Temperature** | Temperature (hottest sensors avg + hottest single)    | on      |
+| **Temperature** | Temperature (hottest sensors avg), hottest single     | on      |
 |                 | Individual Temperature Sensors                        | off     |
 | **Fans**        | Fan Speeds (rpm, Beszel 0.18.8+, Linux hosts)         | off     |
-| **Storage**     | Storage pools: ZFS (Beszel 0.19.0+), btrfs (0.20.0+)  | off     |
+| **Storage**     | Storage pools (ZFS/btrfs), Beszel 0.19.0+ / 0.20.0+   | off     |
 |                 | Pool details (scrub, vdev errors, datasets)           | off     |
 | **SMART**       | SMART devices (verdict, temperature, hours, cycles)   | off     |
 | **Monitors**    | Network monitors (Beszel 0.20.0+)                     | off     |
 | **GPU**         | GPU Metrics (Usage, Memory, Power)                    | off     |
 |                 | GPU details (engines, package power)                  | off     |
-| **Containers**  | Container Monitoring incl. network (Docker / Podman)  | off     |
+| **Containers**  | Container Monitoring (Docker / Podman), incl. network | off     |
 | **Battery**     | Battery Status (incl. level per battery)              | off     |
 
 ---
@@ -303,6 +313,10 @@ beszel.0.
 
 - Fixed: a system renamed on the Hub keeps its datapoints with their history and settings — only its display name changes
 - Fixed: when the Hub refuses requests, the adapter waits as long as the Hub asks before it calls it again
+- Fixed: a start that fails is tried again by ioBroker instead of leaving an instance that runs but does nothing
+- New: two settings decide whether a datapoint with a recording is deleted, and whether its recorded data goes too
+- New: missing or invalid settings show up as a notification in the admin, and the instance waits until they are corrected
+- Changed: requires js-controller 8.0.2 and admin 8.3.31
 
 ### 0.19.0 (2026-09-25) — stable
 

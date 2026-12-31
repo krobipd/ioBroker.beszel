@@ -1,6 +1,7 @@
 import type * as utils from "@iobroker/adapter-core";
-import { errText, sanitizeDisplayName, sanitizeForLog } from "./coerce";
+import { sanitizeDisplayName, sanitizeForLog } from "./coerce";
 import { deviceIcon } from "./device-icons";
+import { errText } from "./err-text";
 import { tDesc, tName } from "./i18n";
 import {
   buildMetricDefs,
@@ -27,6 +28,7 @@ import {
   SYSTEM_STATUS_UNKNOWN,
 } from "./metric-registry";
 import type { LocalizedName, MetricDef } from "./metric-registry";
+import { removeObject } from "./object-removal";
 import type {
   AdapterConfig,
   BeszelContainer,
@@ -229,6 +231,12 @@ export class StateManager {
    * once per poll from `cleanupSystems`.
    */
   private readonly knownDeviceIds = new Set<string>();
+  /**
+   * Ids the user's deletion options kept ("used by history.0"): not asked again until the
+   * member comes back or the adapter restarts — otherwise every poll would read and refuse
+   * the same objects again.
+   */
+  private readonly keptIds = new Set<string>();
   /** Whether {@link snapshotExistingStates} has run — the retired-state sweep depends on it. */
   private snapshotTaken = false;
   private createdStatesCount = 0;
@@ -363,14 +371,13 @@ export class StateManager {
   /**
    * v0.11.0: record the states removed by a RECURSIVE delete (channel, device,
    * dynamic-group child) — the honest number of datapoints the user loses — and drop
-   * them from `knownStateIds` so a later re-appearance counts as a creation. Must be
-   * called BEFORE the delete.
+   * them from `knownStateIds` so a later re-appearance counts as a creation.
    *
    * v0.16.0: counted from `knownStateIds` instead of an object view. The set is the
    * startup snapshot kept in sync ever since, so it answers exactly what the view did,
    * without the round-trip.
    *
-   * @param id Object id whose subtree is about to be removed.
+   * @param id Object id whose subtree was removed.
    */
   private noteStatesRemovedUnder(id: string): void {
     for (const local of StateManager.idsUnder(this.knownStateIds, id)) {
@@ -836,6 +843,7 @@ export class StateManager {
     const safeName = this.resolvedSafeName(system);
     const sysId = `systems.${safeName}`;
     this.activePoolIds.delete(sysId);
+    this.keptIds.delete(sysId);
     // v0.4.4 (G1): trace the state-tree entry (after safeName resolution but
     // before any extendObjectAsync). Shows the name → safeName mapping —
     // useful when collisions cause SM5 suffix-disambiguation.
@@ -1049,19 +1057,71 @@ export class StateManager {
       this.getExistingSystemNames()
         .filter(isStale)
         .map(async name => {
-          this.adapter.log.info(`System no longer on the Hub: systems.${name} is removed`);
+          const sysId = `systems.${name}`;
+          const known = this.keptIds.has(sysId);
+          let gone = false;
           try {
-            await this.adapter.delObjectAsync(`systems.${name}`, { recursive: true });
+            gone = await this.remove(sysId, true);
           } catch (err) {
             // The systems of this poll are written after this: one tree that cannot be
             // removed must not cost them their values. The next poll tries again.
-            this.adapter.log.debug(`Removing systems.${name} failed: ${errText(err)}`);
+            this.adapter.log.debug(`Removing ${sysId} failed: ${errText(err)}`);
+          }
+          if (gone) {
+            this.adapter.log.info(`System no longer on the Hub: ${sysId} is removed`);
             return;
           }
-          this.noteStatesRemovedUnder(`systems.${name}`);
-          this.dropCacheUnder(`systems.${name}`);
+          // The tree stands: a system that took over the name gets an id of its own, never
+          // the datapoints (and recordings) of the one before it.
+          const holder = holders.get(name);
+          if (holder !== undefined) {
+            this.resolvedSafeNames.set(holder, `${name}__${StateManager.shortHash(holder)}`);
+          }
+          if (!known) {
+            await this.markSystemOffline(sysId);
+          }
         }),
     );
+  }
+
+  /**
+   * A system nobody reads any more is not online — for a tree the user's deletion options keep.
+   *
+   * @param sysId State prefix (`systems.<safeName>`).
+   */
+  private async markSystemOffline(sysId: string): Promise<void> {
+    if (this.knownStateIds.has(`${sysId}.info.online`)) {
+      await this.adapter.setStateChangedAsync(`${sysId}.info.online`, { val: false, ack: true });
+    }
+    if (this.knownStateIds.has(`${sysId}.info.status`)) {
+      await this.adapter.setStateChangedAsync(`${sysId}.info.status`, { val: SYSTEM_STATUS_UNKNOWN, ack: true });
+    }
+  }
+
+  /**
+   * Remove an object the way the user's two deletion options say (fleet block
+   * `object-removal`), and keep the bookkeeping in step with what really went.
+   *
+   * @param id Object id, namespace-relative.
+   * @param recursive Whether everything below it goes as well.
+   * @returns Whether all of it is gone; `false` when a used datapoint stays.
+   */
+  private async remove(id: string, recursive = false): Promise<boolean> {
+    if (this.keptIds.has(id)) {
+      return false;
+    }
+    const { removed, kept } = await removeObject(this.adapter, id, { recursive });
+    const gone = kept.length === 0;
+    if (!gone) {
+      this.keptIds.add(id);
+    }
+    // An object that stays keeps every object above it, so whatever lies below a removed
+    // one went with it.
+    for (const local of gone ? [id] : removed.map(full => this.stripNamespace(full))) {
+      this.noteStatesRemovedUnder(local);
+      this.dropCacheUnder(local);
+    }
+    return gone;
   }
 
   /**
@@ -1220,9 +1280,7 @@ export class StateManager {
     if (!this.knownStateIds.has(id)) {
       return;
     }
-    await this.adapter.delObjectAsync(id);
-    this.createdIds.delete(id);
-    this.noteStateRemoved(id);
+    await this.remove(id);
   }
 
   /**
@@ -1244,8 +1302,7 @@ export class StateManager {
         }
       }
     }
-    await this.adapter.delObjectAsync(id);
-    this.dropCacheUnder(id);
+    await this.remove(id);
   }
 
   /**
@@ -1274,8 +1331,9 @@ export class StateManager {
         if (!this.knownStateIds.has(fullId)) {
           continue;
         }
-        await this.deleteStateIfKnown(fullId);
-        removed++;
+        if (await this.remove(fullId)) {
+          removed++;
+        }
       }
     }
     if (removed > 0) {
@@ -1294,10 +1352,9 @@ export class StateManager {
     if (!this.knownStateIds.has(id)) {
       return;
     }
-    await this.adapter.delObjectAsync(id);
-    this.createdIds.delete(id);
-    this.noteStateRemoved(id);
-    this.adapter.log.debug(`Removed the obsolete migration marker ${id}`);
+    if (await this.remove(id)) {
+      this.adapter.log.debug(`Removed the obsolete migration marker ${id}`);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -2081,18 +2138,16 @@ export class StateManager {
     await Promise.all(
       stale.map(async cId => {
         this.adapter.log.debug(`Removing stale ${childType} ${base}.${cId} (no longer reported)`);
-        this.noteStatesRemovedUnder(`${base}.${cId}`);
-        await this.adapter.delObjectAsync(`${base}.${cId}`, { recursive: true });
-        this.dropCacheUnder(`${base}.${cId}`);
+        await this.remove(`${base}.${cId}`, true);
       }),
     );
     // H2d: if that removed the LAST child (the group emptied to zero), delete the
     // now-empty parent group channel too — otherwise an empty `<sysId>.gpu` /
     // `.containers` / `.filesystems` … object lingers. Gated on the emptying
-    // transition (something was removed AND nothing is left active).
-    if (stale.length > 0 && activeIds.size === 0 && waiting.length === 0 && this.knownChannelIds.has(base)) {
-      await this.adapter.delObjectAsync(base);
-      this.dropCacheUnder(base);
+    // transition (something was removed AND nothing is left active); a member the
+    // deletion options keep keeps the channel as well.
+    if (stale.length > 0 && activeIds.size === 0 && waiting.length === 0) {
+      await this.deleteChannelIfEmpty(base);
       // …and the parent channel with it when the group was its last member (a machine
       // whose sensors vanished keeps no empty `temperature` channel either).
       await this.deleteChannelIfEmpty(base.slice(0, base.lastIndexOf(".")));
@@ -2113,6 +2168,7 @@ export class StateManager {
    * @param native Extra `native` fields, e.g. the API-name marker of a Hub-named object (Design 31).
    */
   private async ensureChannel(id: string, name: LocalizedName, native: Record<string, unknown> = {}): Promise<void> {
+    this.keptIds.delete(id);
     if (this.createdIds.has(id)) {
       return;
     }
@@ -2136,9 +2192,7 @@ export class StateManager {
       return;
     }
     try {
-      this.noteStatesRemovedUnder(id);
-      await this.adapter.delObjectAsync(id, { recursive: true });
-      this.dropCacheUnder(id);
+      await this.remove(id, true);
     } catch (err) {
       // v0.5.0 (S2): a silent catch replaced by a debug trace. A broker that is already
       // down is expected here — keep it out of the user log but leave a breadcrumb.
@@ -2213,6 +2267,7 @@ export class StateManager {
     value: ioBroker.StateValue,
     native: Record<string, unknown> = {},
   ): Promise<void> {
+    this.keptIds.delete(id);
     await this.ensureStateObject(id, common, native);
     await this.adapter.setStateChangedAsync(id, { val: value, ack: true });
   }

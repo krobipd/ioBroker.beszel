@@ -1,5 +1,6 @@
 import { BeszelClient, type BeszelClientLogger } from "./beszel-client";
-import { coerceObject, coerceTimeoutMs, errText, normalizeHubUrl, validateHubUrl } from "./coerce";
+import { coerceObject, coerceTimeoutMs, normalizeHubUrl, validateHubUrl } from "./coerce";
+import { errText } from "./err-text";
 import { tText } from "./i18n";
 import type { AdapterConfig } from "./types";
 

@@ -1,5 +1,5 @@
 {
-  "tab_connection": "Verbinding",
+  "tab_connection": "Configuratie",
   "tab_metrics": "Meetwaarden",
   "label_url": "Beszel Hub URL",
   "help_url": "URL van uw Beszel Hub (bijv. http://192.168.1.100:8090)",
@@ -311,5 +311,11 @@
   "msgUrlInvalid": "Hub-URL is ongeldig: %s",
   "msgCredentialsRequired": "URL, e-mailadres en wachtwoord zijn vereist",
   "msgAdminOnly": "De verbindingstest is alleen beschikbaar vanuit de beheerinterface",
-  "msgUnknownCommand": "Onbekende opdracht"
+  "msgUnknownCommand": "Onbekende opdracht",
+  "removalHeader": "Datapunten verwijderen",
+  "removalInfo": "De adapter verwijdert datapunten die hij niet meer nodig heeft, bijvoorbeeld na een update. Voor datapunten die je met history, sql of influxdb registreert of die een andere adapter zoals telegram gebruikt, bepaal je hier of ze ook worden verwijderd en wat er met hun geschiedenisgegevens gebeurt.",
+  "deleteRecordedStates": "Datapunten verwijderen",
+  "deleteRecordedStatesHelp": "Aan: het datapunt wordt verwijderd. Uit: het blijft staan en het logboek noemt het.",
+  "deleteRecordedHistory": "Ook de geschiedenisgegevens verwijderen",
+  "deleteRecordedHistoryHelp": "Aan: de in history, sql of influxdb opgeslagen waarden van het datapunt worden ook verwijderd. Uit: ze blijven daar bewaard."
 }

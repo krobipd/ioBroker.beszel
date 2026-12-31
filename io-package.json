@@ -154,9 +154,9 @@
     },
     "platform": "Javascript/Node.js",
     "icon": "beszel.svg",
-    "extIcon": "https://raw.githubusercontent.com/krobipd/ioBroker.beszel/main/admin/beszel.svg",
+    "extIcon": "https://cdn.jsdelivr.net/gh/krobipd/ioBroker.beszel@main/admin/beszel.svg",
     "readme": "https://github.com/krobipd/ioBroker.beszel/blob/main/README.md",
-    "enabled": true,
+    "enabled": false,
     "tier": 3,
     "loglevel": "info",
     "mode": "daemon",
@@ -170,12 +170,12 @@
     },
     "dependencies": [
       {
-        "js-controller": ">=7.2.2"
+        "js-controller": ">=8.0.2"
       }
     ],
     "globalDependencies": [
       {
-        "admin": ">=8.0.11"
+        "admin": ">=8.3.31"
       }
     ],
     "nogit": true
@@ -416,6 +416,73 @@
     "metrics_zfsDetails": false,
     "metrics_smart": false,
     "metrics_networkMonitors": false,
-    "metrics_servicesDetails": false
-  }
+    "metrics_servicesDetails": false,
+    "deleteRecordedStates": true,
+    "deleteRecordedHistory": false
+  },
+  "notifications": [
+    {
+      "scope": "beszel",
+      "name": {
+        "en": "Beszel",
+        "de": "Beszel",
+        "ru": "Beszel",
+        "pt": "Beszel",
+        "nl": "Beszel",
+        "fr": "Beszel",
+        "it": "Beszel",
+        "es": "Beszel",
+        "pl": "Beszel",
+        "uk": "Beszel",
+        "zh-cn": "Beszel"
+      },
+      "description": {
+        "en": "Beszel adapter",
+        "de": "Beszel-Adapter",
+        "ru": "Адаптер Beszel",
+        "pt": "Adaptador Beszel",
+        "nl": "Beszel-adapter",
+        "fr": "Adaptateur Beszel",
+        "it": "Adattatore Beszel",
+        "es": "Adaptador Beszel",
+        "pl": "Adapter Beszel",
+        "uk": "Адаптер Beszel",
+        "zh-cn": "Beszel 适配器"
+      },
+      "categories": [
+        {
+          "category": "userActionRequired",
+          "name": {
+            "en": "Action required",
+            "de": "Aktion erforderlich",
+            "ru": "Требуется действие",
+            "pt": "Ação necessária",
+            "nl": "Actie vereist",
+            "fr": "Action requise",
+            "it": "Azione richiesta",
+            "es": "Acción requerida",
+            "pl": "Wymagane działanie",
+            "uk": "Потрібна дія",
+            "zh-cn": "需要操作"
+          },
+          "description": {
+            "en": "The settings are incomplete or wrong, so the adapter cannot start.",
+            "de": "Die Einstellungen sind unvollständig oder falsch, deshalb kann der Adapter nicht starten.",
+            "ru": "Настройки неполные или неверные, поэтому адаптер не может запуститься.",
+            "pt": "As definições estão incompletas ou erradas, por isso o adaptador não consegue arrancar.",
+            "nl": "De instellingen zijn onvolledig of onjuist, daardoor kan de adapter niet starten.",
+            "fr": "Les réglages sont incomplets ou erronés, l'adaptateur ne peut donc pas démarrer.",
+            "it": "Le impostazioni sono incomplete o errate, quindi l'adattatore non può avviarsi.",
+            "es": "Los ajustes están incompletos o son incorrectos, por lo que el adaptador no puede iniciarse.",
+            "pl": "Ustawienia są niepełne lub błędne, dlatego adapter nie może się uruchomić.",
+            "uk": "Налаштування неповні або неправильні, тому адаптер не може запуститися.",
+            "zh-cn": "设置不完整或有误，因此适配器无法启动。"
+          },
+          "severity": "alert",
+          "regex": [],
+          "limit": 1
+        }
+      ]
+    }
+  ]
 }
