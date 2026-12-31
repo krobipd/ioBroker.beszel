@@ -241,7 +241,8 @@ function expectedObjectIds() {
  * Adapter-specific: wait until the adapter has really DONE its work, on a fresh tree and on a seeded one. The seed writes
  * every object and a value for every state (a number 0, a boolean false, a text ""), so neither an object nor a state
  * that exists says anything: the wait reads the values a poll writes every time and no seed has. The stop of the
- * instance takes them back (`online` false, `status` unknown, the sum 0), so after a restart they are new ones too.
+ * instance takes back the connection, `online` and the sum (false, false, 0) and leaves `status` as it was, so after a
+ * restart those three are the new ones the wait holds for.
  * `writeRollup` writes the sums after every system, so they are the last values of a poll.
  *
  * In the upgrade suite a member that left the Hub goes only when two polls in a row miss it: there the wait also holds

@@ -4155,7 +4155,6 @@ describe("StateManager", () => {
         down: "stateDown",
         paused: "statePaused",
         pending: "statePending",
-        unknown: "stateUnknown",
       });
       expect(zfsHealthStates().UNAVAIL).to.equal("zfsUnavailable");
       expect(containerHealthStates().unhealthy).to.equal("healthUnhealthy");
@@ -4398,9 +4397,6 @@ describe("StateManager", () => {
         down: "stateDown",
         paused: "statePaused",
         pending: "statePending",
-        // The adapter's own fifth value — the Hub never sends it; it is what the
-        // datapoint says while nobody is reading (adapter stopped / Hub unreachable).
-        unknown: "stateUnknown",
       });
     });
   });
@@ -5007,7 +5003,7 @@ describe("markAllOffline / knownSystemIds", () => {
       role?: string;
       name?: unknown;
     };
-    expect(Object.keys(common.states ?? {})).to.include("unknown");
+    expect(Object.keys(common.states ?? {})).to.deep.equal(["up", "down", "paused", "pending"]);
     expect(common.role).to.equal("info.status");
     expect(common.name).to.deep.equal({ en: "status", de: "status_de" });
 
@@ -5064,39 +5060,56 @@ describe("markAllOffline / knownSystemIds", () => {
   });
 });
 
-describe("info.status carries its own 'unknown'", () => {
-  it("resets the status of every known system and retrofits the enum", async () => {
+describe("info.status keeps what the Hub reported last", () => {
+  const ID = "systems.server_a.info.status";
+  const LABELS = { up: "stateUp", down: "stateDown", paused: "statePaused", pending: "statePending" };
+
+  it("leaves the value alone while nobody reads, and takes the retired fifth value off the list", async () => {
     const adapter = createMockAdapter();
     const { objects, states } = adapter;
     const sm = new StateManager(adapter as never);
-    objects.set("systems.server_a.info.status", {
+    objects.set(ID, {
       type: "state",
-      // The four-value enum an install from an earlier version still carries.
-      common: { states: { up: "Online", down: "Offline", paused: "Paused", pending: "Pending" } },
+      // The list 0.19.0 wrote; a merge would keep the value the current list no longer has.
+      common: {
+        states: { up: "Online", down: "Offline", paused: "Paused", pending: "Pending", unknown: "Unknown" },
+        custom: { "history.0": { enabled: true } },
+      },
       native: {},
     });
-    states.set("systems.server_a.info.status", { val: "up", ack: true });
+    objects.set("systems.server_a.info.online", { type: "state", common: {}, native: {} });
+    states.set(ID, { val: "up", ack: true });
     await sm.snapshotExistingStates();
 
     await sm.markAllOffline();
 
-    expect(states.get("systems.server_a.info.status")).toEqual({ val: "unknown", ack: true });
-    expect(objects.get("systems.server_a.info.status")?.common.states).to.have.property("unknown");
+    expect(states.get("systems.server_a.info.online")).toEqual({ val: false, ack: true });
+    expect(states.get(ID)).toEqual({ val: "up", ack: true });
+    expect(objects.get(ID)?.common.states).toEqual(LABELS);
+    expect(objects.get(ID)?.common.custom).toEqual({ "history.0": { enabled: true } });
+    expect(adapter.setObjectCalls).toEqual([`beszel.0.${ID}`]);
   });
 
-  it("offers the value on the states the update path creates", async () => {
+  it("takes a stored list that is null for none", async () => {
     const adapter = createMockAdapter();
-    const { objects } = adapter;
     const sm = new StateManager(adapter as never);
+    adapter.objects.set(ID, { type: "state", common: { states: null }, native: {} });
+    await sm.snapshotExistingStates();
 
-    await sm.updateSystem(
-      { id: "s1", name: "Server A", status: "up", host: "h", info: {} },
-      undefined,
-      [],
-      noMetricsConfig(),
-    );
+    await sm.markAllOffline();
 
-    expect(objects.get("systems.server_a.info.status")?.common.states).to.have.property("unknown");
+    expect(adapter.setObjectCalls).toEqual([]);
+  });
+
+  it("merges as usual where the list is the current one", async () => {
+    const adapter = createMockAdapter();
+    const sm = new StateManager(adapter as never);
+    adapter.objects.set(ID, { type: "state", common: { states: { ...LABELS } }, native: {} });
+    await sm.snapshotExistingStates();
+
+    await sm.markAllOffline();
+
+    expect(adapter.setObjectCalls).toEqual([]);
   });
 });
 

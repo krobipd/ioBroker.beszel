@@ -73,16 +73,8 @@ export interface MetricDef {
 }
 
 /**
- * Value written into `info.status` while the adapter has no current word from the
- * Hub — stopped, or the Hub unreachable. The Hub's own enum knows only
- * up/down/paused/pending, so claiming one of those would assert something the
- * adapter did not observe; this is the datapoint's own fifth value.
- */
-export const SYSTEM_STATUS_UNKNOWN = "unknown";
-
-/**
- * `common.states` of `info.status`: the Hub's four values plus {@link SYSTEM_STATUS_UNKNOWN}.
- * One definition — the update path and the offline reset both write it, so the enum
+ * `common.states` of `info.status`: the Hub's four values.
+ * One definition — the update path and the refresh at the start both write it, so the enum
  * can never drift between them.
  *
  * A FUNCTION, not a constant: the KEYS are the technical values written into the state,
@@ -97,7 +89,6 @@ export function systemStatusStates(): Record<string, string> {
     down: tState("stateDown"),
     paused: tState("statePaused"),
     pending: tState("statePending"),
-    [SYSTEM_STATUS_UNKNOWN]: tState("stateUnknown"),
   };
 }
 

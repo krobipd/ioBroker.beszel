@@ -85,8 +85,9 @@ Mehrere Beszel-Hubs gehen auch: Für jeden Hub eine eigene Instanz des Adapters 
   der Hub meldet. Die Messwerte bleiben auf dem letzten Stand stehen, statt auf null zu springen —
   der Adapter berichtet, was er weiß, und er weiß gerade nichts Neues.
 - **Der Hub ist nicht erreichbar.** `info.connection` wird falsch, jedes System geht auf
-  `info.online: false` und `info.status: unknown`, die Flottenzähler fallen auf null. Dasselbe
-  passiert beim Stoppen der Instanz — nichts behauptet weiter „online", während niemand liest.
+  `info.online: false`, die Flottenzähler fallen auf null. `info.status` und alle Messwerte behalten
+  ihren letzten Stand. Dasselbe passiert beim Stoppen der Instanz — nichts behauptet weiter „online",
+  während niemand liest.
 - **Der Hub antwortet mit einer leeren Liste.** Es wird nichts gelöscht. PocketBase beantwortet
   eine Anmeldung, die es nicht mehr annimmt (geändertes Passwort, gelöschter Benutzer,
   zurückgespielte Hub-Datenbank), mit einer leeren Liste statt mit einem Fehler — deshalb meldet

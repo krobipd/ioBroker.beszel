@@ -27,7 +27,6 @@ import {
   DYNAMIC_SUBCHANNEL_TOGGLES,
   METRIC_DEPENDENCIES,
   systemStatusStates,
-  SYSTEM_STATUS_UNKNOWN,
 } from "./metric-registry";
 import type { LocalizedName, MetricDef } from "./metric-registry";
 import { removeObject } from "./object-removal";
@@ -94,6 +93,9 @@ const RETIRED_STATE_IDS = [
   "network.recv_peak",
   "info.uptime_text",
 ] as const;
+
+/** The status of a monitored system (not of a container or service below it). */
+const SYSTEM_STATUS_ID = /^systems\.[^.]+\.info\.status$/;
 
 /**
  * Manages creation, update and cleanup of ioBroker objects and states for Beszel systems.
@@ -169,15 +171,17 @@ export class StateManager {
   private readonly absentLastPoll = new Map<string, boolean>();
 
   /**
-   * Stored state objects that carry `unit: ""` — the placeholder v0.17.x wrote on its
-   * unitless counters. `extendObject` is a deep merge: a key the new common no longer
-   * carries stays as it is, and `null` would be stored as null, not removed (js-controller
-   * merges with `node.extend`, which copies null and skips only undefined). The one write
-   * that clears it replaces the whole stored object, so the snapshot keeps exactly these.
+   * Stored state objects that carry something the current common has not: `unit: ""` — the
+   * placeholder v0.17.x wrote on its unitless counters — or the value "unknown" in the list
+   * of `info.status`, which 0.19.0 and older wrote while they were not reading.
+   * `extendObject` is a deep merge: a key the new common no longer carries stays as it is,
+   * and `null` would be stored as null, not removed (js-controller merges with
+   * `node.extend`, which copies null and skips only undefined). The one write that clears
+   * it replaces the whole stored object, so the snapshot keeps exactly these.
    * Replacing, not delete + recreate: `delObject` strips the id from every enum (the
    * user's room/function assignment), a plain replace touches neither value nor enums.
    */
-  private readonly staleUnitObjects = new Map<string, ioBroker.StateObject>();
+  private readonly staleObjects = new Map<string, ioBroker.StateObject>();
 
   /**
    * v0.7.2: last-written device-object signature per sysId ({@link deviceSignature}).
@@ -281,8 +285,11 @@ export class StateManager {
       const id = this.stripNamespace(row.id);
       if (row.value?.type === "state") {
         this.knownStateIds.add(id);
-        if (row.value.common?.unit === "") {
-          this.staleUnitObjects.set(id, row.value);
+        const { unit, states } = row.value.common ?? {};
+        const retiredStatus =
+          SYSTEM_STATUS_ID.test(id) && typeof states === "object" && states !== null && "unknown" in states;
+        if (unit === "" || retiredStatus) {
+          this.staleObjects.set(id, row.value);
         }
       } else if (row.value?.type === "channel") {
         this.knownChannelIds.add(id);
@@ -591,11 +598,9 @@ export class StateManager {
    *
    * Only states that actually exist are written — `knownStateIds` is the startup
    * snapshot of the object tree, so an id in it always has an object behind it.
-   * `info.status` goes to {@link SYSTEM_STATUS_UNKNOWN} alongside: the Hub's own
-   * up/down/paused/pending has no member for "nobody is reading right now", so the
-   * datapoint carries a fifth value of its own rather than claiming one of the four.
-   * The enum is re-written with the value because an install upgrading from an
-   * earlier version still has the four-value list on the object.
+   * `info.status` keeps its value like every reading: it says what the Hub reported last,
+   * `info.online` and `info.connection` say that nobody is reading right now. Only its
+   * object is brought up to date here, whether a poll ever comes or not.
    */
   public async markAllOffline(): Promise<void> {
     for (const id of this.knownStateIds) {
@@ -606,11 +611,10 @@ export class StateManager {
         await this.adapter.setStateChangedAsync(id, { val: false, ack: true });
       } else if (id.endsWith(".info.status")) {
         // The full object, not just the enum: this IS the every-restart refresh of
-        // `info.status` (name, description, five-value list), so the first poll does not
+        // `info.status` (name, description, value list), so the first poll does not
         // write the same object a second time. `ensureStateObject` skips what is in
         // `createdIds`.
         await this.ensureStateObject(id, StateManager.systemStatusCommon());
-        await this.adapter.setStateChangedAsync(id, { val: SYSTEM_STATUS_UNKNOWN, ack: true });
       }
     }
     // The fleet rollup makes the same claim one level up — "5 of 5 online" while
@@ -624,7 +628,7 @@ export class StateManager {
     }
   }
 
-  /** `common` of `<sys>.info.status` — one definition for the poll and the offline reset. */
+  /** `common` of `<sys>.info.status` — one definition for the poll and the refresh at the start. */
   private static systemStatusCommon(): ioBroker.StateCommon {
     return {
       ...textCommon(tName("status"), "info.status", tDesc("descStatus")),
@@ -1095,9 +1099,6 @@ export class StateManager {
     if (this.knownStateIds.has(`${sysId}.info.online`)) {
       await this.adapter.setStateChangedAsync(`${sysId}.info.online`, { val: false, ack: true });
     }
-    if (this.knownStateIds.has(`${sysId}.info.status`)) {
-      await this.adapter.setStateChangedAsync(`${sysId}.info.status`, { val: SYSTEM_STATUS_UNKNOWN, ack: true });
-    }
   }
 
   /**
@@ -1153,7 +1154,7 @@ export class StateManager {
       this.deviceNames,
       this.lastGroupEmpty,
       this.absentLastPoll,
-      this.staleUnitObjects,
+      this.staleObjects,
       this.groupOwners,
     ];
     for (const cache of caches) {
@@ -2245,15 +2246,15 @@ export class StateManager {
     // `down`/`paused` at that moment never has its pre-existing states touched, so its
     // old role would be frozen forever. The every-restart extendObject is idempotent,
     // self-healing and only a startup cost. Don't "optimize" it into that regression.
-    const stale = this.staleUnitObjects.get(id);
+    const stale = this.staleObjects.get(id);
     if (stale && common.unit === undefined) {
-      // The stored object carries a `unit: ""` placeholder the current common does not
-      // — a merge cannot drop a key (see `staleUnitObjects`), so this one write replaces
+      // The stored object carries a unit placeholder or a list value the current common does not
+      // — a merge cannot drop a key (see `staleObjects`), so this one write replaces
       // the object, keeping everything else the store holds (`custom`, `acl`, …).
       // `setForeignObject` with the full id and without a callback (it returns the promise)
       // is the fleet form for exactly this (a state object losing a key); `setObject` and the
       // `…Async` twins are on the checker's deprecated list.
-      this.staleUnitObjects.delete(id);
+      this.staleObjects.delete(id);
       const kept = { ...stale.common };
       delete kept.unit;
       await this.adapter.setForeignObject(`${this.adapter.namespace}.${id}`, {

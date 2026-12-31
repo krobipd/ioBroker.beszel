@@ -17,7 +17,6 @@ import { CallBudget, readHeldPlaces, writeHeldPlaces } from "./lib/call-budget";
 import { dispatchMessage, makeTestClientFactory } from "./lib/message-router";
 import { migrateNativeKeys, type NativeKeyMigration } from "./lib/native-key-migration";
 import { tDesc, tName } from "./lib/i18n";
-import { SYSTEM_STATUS_UNKNOWN } from "./lib/metric-registry";
 import { failStart, SettingsError } from "./lib/start-failure";
 import { StateManager } from "./lib/state-manager";
 import type { SystemExtras } from "./lib/state-manager";
@@ -493,7 +492,6 @@ export class BeszelAdapter extends utils.Adapter {
       const writes: Promise<unknown>[] = [this.setStateChangedAsync("info.connection", { val: false, ack: true })];
       for (const sysId of this.stateManager?.knownSystemIds() ?? []) {
         writes.push(this.setStateChangedAsync(`${sysId}.info.online`, { val: false, ack: true }));
-        writes.push(this.setStateChangedAsync(`${sysId}.info.status`, { val: SYSTEM_STATUS_UNKNOWN, ack: true }));
       }
       // The fleet rollup makes the same claim one level up — "3 of 5 online" while the
       // adapter is switched off. The three states are instance objects (exist from the
@@ -1215,11 +1213,10 @@ export class BeszelAdapter extends utils.Adapter {
     // it already says the Hub is gone — the same contradiction on one screen.
     // Immediate, not debounced, for exactly that reason.
     //
-    // `info.status` says "unknown" rather than one of the Hub's four values: the
+    // `info.status` keeps what the Hub reported last, like every other reading: the
     // adapter did not observe the system going down, it just cannot ask any more.
     for (const sysId of this.stateManager?.knownSystemIds() ?? []) {
       this.setStateSafe(`${sysId}.info.online`, false);
-      this.setStateSafe(`${sysId}.info.status`, SYSTEM_STATUS_UNKNOWN);
     }
     // Same claim one level up — the rollup states are instance objects, so they
     // exist even before the first successful poll.

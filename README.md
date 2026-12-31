@@ -128,7 +128,7 @@ beszel.0.
     └── {system_name}/                — Device (sanitized name)
         ├── info/                     — System info
         │   ├── online               — Is system up? (bool, used as device indicator)
-        │   ├── status               — Status string (up/down/paused/pending, or unknown while the adapter is not reading)
+        │   ├── status               — Status string (up/down/paused/pending, as the Hub last reported it)
         │   ├── uptime               — Uptime in seconds
         │   ├── agent_version *      — Beszel agent version
         │   ├── hostname *           — Host name (System info)
@@ -320,6 +320,7 @@ beszel.0.
 - New: OpenBSD systems (Beszel 0.22.0) are named and get their own pictogram
 - Improved: every datapoint explains in the object tree what its value means
 - Improved: the adapter keeps within the request limits of the Hub by itself, also right after a restart
+- Changed: `info.status` keeps the last status while the Hub cannot be reached — `info.online` shows the outage; the value `unknown` is gone
 - Changed: `info.systemsAllUp` is now `info.systemsAllOnline` — its value, recording, rooms, functions and aliases move along; scripts and views need the new ID
 - Changed: if you record with the sql adapter, restart it once after the update
 - Changed: uptime, power-on hours, response times and disk wait times are marked as durations (role `time.span`)

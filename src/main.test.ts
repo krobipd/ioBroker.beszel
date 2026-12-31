@@ -574,7 +574,6 @@ describe("BeszelAdapter onUnload", () => {
 
     expect(order[order.length - 1]).toBe("callback");
     expect(order).toContain("write:systems.server_a.info.online");
-    expect(order).toContain("write:systems.server_a.info.status");
     expect(order).toContain("write:info.connection");
   });
 
@@ -690,7 +689,6 @@ describe("BeszelAdapter shutdown while a poll is in flight", () => {
       "info.systemsAllOnline",
       "info.systemsOnline",
       "systems.server_a.info.online",
-      "systems.server_a.info.status",
     ]);
     expect(i.log.debug).toHaveBeenCalledWith(expect.stringContaining("Poll ended by shutdown"));
   });
@@ -1707,7 +1705,7 @@ describe("BeszelAdapter stale online indicators", () => {
     expect(i.setStateChangedAsync).toHaveBeenCalledWith("info.systemsAllOnline", { val: false, ack: true });
   });
 
-  it("says 'unknown' in info.status instead of claiming one of the Hub's four values", async () => {
+  it("keeps the last status of every system while the Hub is gone and when the adapter stops", async () => {
     const { adapter, client, stateMgr } = await setupReady();
     const i = internalOf(adapter);
     stateMgr.knownSystemIds.mockReturnValue(["systems.server_a"]);
@@ -1715,26 +1713,11 @@ describe("BeszelAdapter stale online indicators", () => {
     i.setStateChangedAsync.mockClear();
 
     await i.poll();
+    await new Promise<void>(resolve => i.onUnload(resolve));
 
-    expect(i.setStateChangedAsync).toHaveBeenCalledWith("systems.server_a.info.status", {
-      val: "unknown",
-      ack: true,
-    });
-    const claimedDown = i.setStateChangedAsync.mock.calls.some(
-      (c: unknown[]) => String(c[0]).endsWith(".info.status") && (c[1] as { val: unknown }).val === "down",
-    );
-    expect(claimedDown).toBe(false);
-  });
-
-  it("also marks the status unknown when the adapter stops", async () => {
-    const { adapter, stateMgr } = await setupReady();
-    const i = internalOf(adapter);
-    stateMgr.knownSystemIds.mockReturnValue(["systems.server_a"]);
-    i.setStateChangedAsync.mockClear();
-
-    i.onUnload(vi.fn());
-
-    expect(i.setStateChangedAsync).toHaveBeenCalledWith("systems.server_a.info.status", { val: "unknown", ack: true });
+    const written = i.setStateChangedAsync.mock.calls.map((c: unknown[]) => String(c[0]));
+    expect(written).toContain("systems.server_a.info.online");
+    expect(written).not.toContain("systems.server_a.info.status");
   });
 });
 

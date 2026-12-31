@@ -80,8 +80,9 @@ Several Beszel Hubs work too: create one instance of the adapter for each Hub.
   the Hub says. The measured values stay at their last reading rather than jumping to zero —
   the adapter reports what it knows, and it knows nothing new.
 - **The Hub becomes unreachable.** `info.connection` turns false, every system goes to
-  `info.online: false` and `info.status: unknown`, and the fleet counters drop to zero. The same
-  happens when you stop the instance, so nothing keeps claiming to be online while nobody reads.
+  `info.online: false`, and the fleet counters drop to zero. `info.status` and every reading keep
+  their last value. The same happens when you stop the instance, so nothing keeps claiming to be
+  online while nobody reads.
 - **The Hub answers with an empty list.** Nothing is deleted. PocketBase answers a login it no
   longer accepts (a changed password, a deleted user, a restored Hub database) with an empty list
   instead of an error, so the adapter first logs in again and asks once more. If the list stays

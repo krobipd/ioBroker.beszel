@@ -654,17 +654,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -674,8 +674,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -1582,17 +1581,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -1602,8 +1601,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -2108,17 +2106,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -2128,8 +2126,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -3764,17 +3761,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -3784,8 +3781,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -6960,17 +6956,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -6980,8 +6976,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -13349,17 +13344,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -13369,8 +13364,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -15239,17 +15233,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -15259,8 +15253,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -16389,17 +16382,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -16409,8 +16402,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -16555,17 +16547,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -16575,8 +16567,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -16890,17 +16881,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -16910,8 +16901,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
@@ -18634,17 +18624,17 @@
         "zh-cn": "状态"
       },
       "desc": {
-        "de": "Was der Hub über das System meldet, oder „unknown\", solange der Adapter nichts liest.",
-        "en": "What the Hub reports about the system, or \"unknown\" while the adapter is not reading.",
-        "es": "Lo que el Hub informa sobre el sistema, o «unknown» mientras el adaptador no consulta.",
-        "fr": "Ce que le Hub indique sur le système, ou « unknown » tant que l'adaptateur ne lit rien.",
-        "it": "Ciò che l'hub riporta sul sistema, oppure «unknown» finché l'adapter non legge.",
-        "nl": "Wat de hub over het systeem meldt, of \"unknown\" zolang de adapter niets uitleest.",
-        "pl": "Co hub zgłasza o systemie lub „unknown\", dopóki adapter nie odpytuje.",
-        "pt": "O que o Hub reporta sobre o sistema, ou «unknown» enquanto o adaptador não consulta.",
-        "ru": "Что хаб сообщает о системе, или «unknown», пока адаптер не опрашивает.",
-        "uk": "Що хаб повідомляє про систему, або «unknown», доки адаптер не опитує.",
-        "zh-cn": "Hub 对该系统的报告；适配器未读取时为 “unknown”。"
+        "de": "Was der Hub zuletzt über das System gemeldet hat. Ist der Hub nicht lesbar, bleibt der letzte Wert stehen.",
+        "en": "What the Hub last reported about the system. While the Hub cannot be read, the last value stays.",
+        "es": "Lo último que el Hub informó sobre el sistema. Mientras no se pueda leer el Hub, se mantiene el último valor.",
+        "fr": "Ce que le Hub a indiqué en dernier sur le système. Tant que le Hub est illisible, la dernière valeur reste.",
+        "it": "Ciò che l'hub ha riportato per ultimo sul sistema. Finché l'hub non è leggibile, resta l'ultimo valore.",
+        "nl": "Wat de hub het laatst over het systeem meldde. Zolang de hub niet uitleesbaar is, blijft de laatste waarde staan.",
+        "pl": "Co hub ostatnio zgłosił o systemie. Dopóki huba nie można odczytać, pozostaje ostatnia wartość.",
+        "pt": "O que o Hub reportou por último sobre o sistema. Enquanto o Hub não puder ser lido, mantém-se o último valor.",
+        "ru": "Что хаб последним сообщил о системе. Пока хаб недоступен, сохраняется последнее значение.",
+        "uk": "Що хаб востаннє повідомив про систему. Поки хаб недоступний, зберігається останнє значення.",
+        "zh-cn": "Hub 最近一次对该系统的报告。无法读取 Hub 时保留最后的值。"
       },
       "type": "string",
       "role": "info.status",
@@ -18654,8 +18644,7 @@
         "up": "Online",
         "down": "Offline",
         "paused": "Paused",
-        "pending": "Pending",
-        "unknown": "Unknown"
+        "pending": "Pending"
       }
     },
     "native": {},
